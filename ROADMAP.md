@@ -1,16 +1,22 @@
 # Roadmap
 
+> **Start here (next session):** read `README.md` and this file, then continue from the first unticked box.
+>
+> **Reminder for Dimitrios:** before starting Phase 4, break the frontend into sub-features (components, states, animations, copy), make mockups of the 5 screens and decide how the demo will be presented to the judges.
+
 Tick a box in the same commit that finishes the work. IDs (FR, US) refer to [`docs/PensionHook.en.md`](docs/PensionHook.en.md).
 Priority inside contracts: 1) contribution + ETF purchase, 2) vault + withdrawals, 3) cashback. If time runs short, cashback is cut first.
 
 ## Phase 0 — Decisions (before code)
 
-- [ ] Check hackathon rules: is code written before the event allowed?
-- [ ] Pick tracks: Uniswap hooks (main), RWA / tokenized assets, Chainlink
-- [ ] Project name (Pensionswap, SwapToRetire, Kouba, Nest Egg, …)
-- [ ] Confirm chain: Unichain Sepolia (proposed) or Base Sepolia
-- [ ] Confirm parameters: 2% / 1% default contribution, 0.05% / 0.30% fees, 0.01% / 0.10% cashback, €50k cashback cap, 10% penalty, 5-year vesting
-- [ ] Who does what in the team
+These need the team, not code. Each line has a proposal: confirm it or change it, then tick.
+
+- [ ] Hackathon rules: is code written before the event allowed? → *find out from the organisers; if not, the roadmap is the order of work, not pre-built code*
+- [ ] Tracks → *proposal: Uniswap hooks (main), RWA / tokenized assets (second), Chainlink only if we use their prices*
+- [ ] Project name → *ideas: Pensionswap, SwapToRetire, Kouba, Nest Egg (repo stays PensionHook)*
+- [ ] Chain → *proposal: Unichain Sepolia (Uniswap’s own L2); fallback Base Sepolia*
+- [ ] Parameters → *proposal: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before 65; cashback vesting 20%/year over 5 years*
+- [ ] Who does what → *proposal for a 2–3 person team: contracts · indexer + web · demo + pitch*
 
 ## Phase 1 — Setup
 
@@ -60,6 +66,8 @@ Priority inside contracts: 1) contribution + ETF purchase, 2) vault + withdrawal
 - [ ] Verify contracts on the explorer
 
 ## Phase 4 — Indexer and website
+
+- [ ] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above)
 
 - [ ] Ponder indexer on hook + vault events, Postgres, deployed on Railway
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
