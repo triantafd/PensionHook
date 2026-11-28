@@ -1,0 +1,24 @@
+<section id="whyv4" class="light" data-transition="fade">
+<p class="eyebrow r" style="--i:0">Why only Uniswap v4</p>
+<h2 class="title r" style="--i:1">One click: swap, contribution <span class="accent">and ETFs.</span></h2>
+<div class="spacer"></div>
+<div class="row">
+<div class="card grow r" style="--i:2; background:#ECE8F4; box-shadow:none">
+<h3 style="color:#6B6585">Without a hook</h3>
+<ul class="body list" style="padding-left:36px">
+<li>Saving = a second transaction</li>
+<li>Buying ETFs = a third transaction</li>
+<li>Same fee for humans and bots</li>
+</ul>
+</div>
+<div class="card grow r" style="--i:3; border:3px solid #C2186F">
+<h3>With a v4 hook</h3>
+<ul class="body list" style="padding-left:36px; color:#1A1530">
+<li><b>beforeSwap:</b> takes the contribution (custom accounting)</li>
+<li><b>afterSwap:</b> buys the S&amp;P 500 and Nasdaq, in the same transaction</li>
+<li><b>Dynamic fee:</b> cashback for members only</li>
+</ul>
+</div>
+</div>
+<aside>This is the technical part for the Uniswap judges. Without a hook, saving would be a second transaction and buying ETFs a third, with gas and effort each time. In v4 the hook takes the contribution in beforeSwap with custom accounting. In afterSwap, thanks to flash accounting, it swaps on the ETF pools and buys S&amp;P 500 and Nasdaq inside the same transaction. Everything settles together at the end. And with a dynamic fee, cashback goes only to members while bots pay the full fee.</aside>
+</section>

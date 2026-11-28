@@ -1,0 +1,24 @@
+<section id="whyv4" class="light" data-transition="fade">
+<p class="eyebrow r" style="--i:0">Γιατί μόνο με Uniswap v4</p>
+<h2 class="title r" style="--i:1">Ένα κλικ: swap, εισφορά <span class="accent">και ETF.</span></h2>
+<div class="spacer"></div>
+<div class="row">
+<div class="card grow r" style="--i:2; background:#ECE8F4; box-shadow:none">
+<h3 style="color:#6B6585">Χωρίς hook</h3>
+<ul class="body list" style="padding-left:36px">
+<li>Αποταμίευση = δεύτερη συναλλαγή</li>
+<li>Αγορά ETF = τρίτη συναλλαγή</li>
+<li>Ίδιο fee για ανθρώπους και bots</li>
+</ul>
+</div>
+<div class="card grow r" style="--i:3; border:3px solid #C2186F">
+<h3>Με v4 hook</h3>
+<ul class="body list" style="padding-left:36px; color:#1A1530">
+<li><b>beforeSwap:</b> κρατά την εισφορά (custom accounting)</li>
+<li><b>afterSwap:</b> αγοράζει S&amp;P 500 και Nasdaq, στην ίδια συναλλαγή</li>
+<li><b>Dynamic fee:</b> cashback μόνο για μέλη</li>
+</ul>
+</div>
+</div>
+<aside>Αυτό είναι το τεχνικό κομμάτι για τους κριτές της Uniswap. Χωρίς hook, η αποταμίευση θα ήταν δεύτερη συναλλαγή και η αγορά ETF τρίτη, με gas και κόπο κάθε φορά. Στο v4, το hook κρατά την εισφορά στο beforeSwap με custom accounting. Στο afterSwap, χάρη στο flash accounting, κάνει swap στα pools των ETF και αγοράζει S&amp;P 500 και Nasdaq μέσα στην ίδια συναλλαγή. Όλα κλείνουν μαζί στο τέλος. Και με dynamic fee, το cashback πάει μόνο σε μέλη, ενώ τα bots πληρώνουν ολόκληρο το fee.</aside>
+</section>
