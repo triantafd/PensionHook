@@ -1,0 +1,88 @@
+# Roadmap
+
+Tick a box in the same commit that finishes the work. IDs (FR, US) refer to [`docs/PensionHook.en.md`](docs/PensionHook.en.md).
+Priority inside contracts: 1) contribution + ETF purchase, 2) vault + withdrawals, 3) cashback. If time runs short, cashback is cut first.
+
+## Phase 0 — Decisions (before code)
+
+- [ ] Check hackathon rules: is code written before the event allowed?
+- [ ] Pick tracks: Uniswap hooks (main), RWA / tokenized assets, Chainlink
+- [ ] Project name (Pensionswap, SwapToRetire, Kouba, Nest Egg, …)
+- [ ] Confirm chain: Unichain Sepolia (proposed) or Base Sepolia
+- [ ] Confirm parameters: 2% / 1% default contribution, 0.05% / 0.30% fees, 0.01% / 0.10% cashback, €50k cashback cap, 10% penalty, 5-year vesting
+- [ ] Who does what in the team
+
+## Phase 1 — Setup
+
+- [ ] Monorepo: `contracts/` (Foundry), `indexer/` (Ponder), `web/` (React + TS + Vite)
+- [ ] Foundry project from Uniswap `v4-template`, OpenZeppelin `uniswap-hooks` installed
+- [ ] `.env.example`, `.gitignore` for keys — a new testnet-only deployer wallet, never a real one
+- [ ] GitHub Actions: `forge test` + web build on every push
+
+## Phase 2 — Contracts
+
+**First: prove the risky part**
+- [ ] Spike test: hook does a nested swap on an ETF pool in `afterSwap` inside the same transaction (FR4). If it fails → fallback: contribution stays in USDC, ETFs bought in a batch
+
+**Core (priority 1)**
+- [ ] Mock tokens mSPY, mQQQ, mEURC and mock Chainlink-style price feeds
+- [ ] hookData: user, contributionBps, vintage, deadline, nonce + EIP-712 signature check (FR1)
+- [ ] Default contribution 2% currency / 1% crypto, changed only by signed setting, max 5% (FR2)
+- [ ] `beforeSwap`: take contribution from input with custom accounting (FR3)
+- [ ] `afterSwap`: buy mSPY / mQQQ per GlidePath with slippage limit (FR4)
+- [ ] No hookData or bad signature → normal swap, normal fee, nothing taken (FR7)
+- [ ] GlidePath: target mix per year (90/10 at 20 → 35/65 at 65)
+
+**Vault (priority 2)**
+- [ ] PensionVault: shares per vintage, contributions and cashback tracked separately (FR8)
+- [ ] Withdrawals: contributions 100% yours, cashback vesting 20%/year, 10% penalty before target year, penalty + unvested stay in vault (FR9)
+- [ ] Demo clock (“+5 years”), testnet only
+
+**Cashback (priority 3)**
+- [ ] MemberRegistry: one verified wallet per person (mock KYC), target year, join date, yearly cashback volume
+- [ ] Dynamic fee override: members with a contribution pay LP 0.04% / 0.20% and the difference goes to the vault (FR5)
+- [ ] Cashback only for verified members with a contribution, capped at €50k volume/year (FR6)
+
+**Quality**
+- [ ] Events: Contributed, EtfBought, Cashback, Withdrawn (FR10)
+- [ ] Unit + fuzz tests; invariant: sum of shares = vault value
+- [ ] Invariant: quote = execution, the hook never changes the swap price
+- [ ] Replay protection (nonce + deadline)
+- [ ] `forge snapshot`: gas with vs without saving
+
+## Phase 3 — Testnet
+
+- [ ] Mine hook address (HookMiner)
+- [ ] Deploy hook, registry, vault, glide path, mocks to Unichain Sepolia
+- [ ] Pools with the hook: EURC/USDC (0.05%), ETH/USDC (0.30%); ETF pools USDC/mSPY, USDC/mQQQ
+- [ ] Seed liquidity
+- [ ] Router that passes `hookData` (Universal Router or our own) + V4 Quoter
+- [ ] Verify contracts on the explorer
+
+## Phase 4 — Indexer and website
+
+- [ ] Ponder indexer on hook + vault events, Postgres, deployed on Railway
+- [ ] Screen 1 — Home: totals, members, cashback, live counter
+- [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
+- [ ] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
+- [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
+- [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
+- [ ] Deploy web to Vercel
+
+## Phase 5 — Demo
+
+- [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member)
+- [ ] Rehearse the 7-step demo script (3–3.5 min)
+- [ ] Plan B: recorded video + same script on local Anvil
+- [ ] Fill placeholders in the pitch deck (team name, members, repo, demo URL)
+- [ ] Cut the pitch deck to the allowed talk time
+- [ ] Timed rehearsal of the full pitch
+
+## After the hackathon
+
+- [ ] Penalty that shrinks with age
+- [ ] LP page: earnings from members vs bots
+- [ ] Dynamic fees for rebalancing (US14)
+- [ ] Real tokenized ETFs + Chainlink on mainnet, real KYC / proof of personhood
+- [ ] Crypto card integration (US15), remittances
+- [ ] Audit, legal framework, licensed provider

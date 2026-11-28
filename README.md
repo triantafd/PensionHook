@@ -8,6 +8,7 @@ A Uniswap v4 hook that turns every swap into retirement saving. On each swap it 
 
 | Path | What it is |
 | --- | --- |
+| [`ROADMAP.md`](ROADMAP.md) | Checklist of everything to build, by phase, linked to the requirements |
 | [`docs/PensionHook.en.md`](docs/PensionHook.en.md) | Analysis, user stories, features, requirements, architecture, tech stack, demo script, risks (English) |
 | [`docs/PensionHook.el.md`](docs/PensionHook.el.md) | The same document in Greek |
 | [`presentations/pitch/`](presentations/pitch/) | Hackathon pitch deck, 17 slides, Greek (`el/`) and English (`en/`) slide sources |
