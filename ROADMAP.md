@@ -12,11 +12,11 @@ Priority inside contracts: 1) contribution + ETF purchase, 2) vault + withdrawal
 These need the team, not code. Each line has a proposal: confirm it or change it, then tick.
 
 - [x] Hackathon rules: code written before the event is allowed
-- [ ] Tracks → *proposal: Uniswap hooks (main), RWA / tokenized assets (second), Chainlink only if we use their prices*
-- [ ] Project name → *PensionSwap or SwapToRetire (to pick)*. The hook contract is called **PensionHook** (was SaveHook in the docs)
+- [x] Tracks: Uniswap hooks (main), RWA / tokenized assets, Chainlink (price feeds). Adjust to the event’s prize list
+- [ ] Project name → *recommended: **SwapToRetire** (alternative: PensionSwap)*. The hook contract is called **PensionHook** (was SaveHook in the docs)
 - [x] Chain: **Ethereum Sepolia** (familiar, easiest faucets). Unichain Sepolia stays as an option
-- [x] Parameters are **configurable**, not hard-coded (bounded admin settings for fees/cap/penalty/vesting; each user picks their own contribution). Defaults: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before 65; cashback vesting 20%/year over 5 years
-- [x] Team: Dimitrios, solo. Keep the cut order strict: cashback first, then extras
+- [x] Parameters are **configurable**, not hard-coded (bounded admin settings for fees/cap/penalty/vesting; each user picks their own contribution). Defaults: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before the member’s chosen retirement year; cashback vesting 20%/year over 5 years
+- [x] Team: Dimitrios, solo, with plenty of time before the event
 
 ## Phase 1 — Setup
 
@@ -37,7 +37,8 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] `beforeSwap`: take contribution from input with custom accounting (FR3)
 - [ ] `afterSwap`: buy mSPY / mQQQ per GlidePath with slippage limit (FR4)
 - [ ] No hookData or bad signature → normal swap, normal fee, nothing taken (FR7)
-- [ ] GlidePath: target mix per year (90/10 at 20 → 35/65 at 65)
+- [ ] Retirement year is free: each member picks any target year (earlier or later than 65); penalty and glide path follow that year
+- [ ] GlidePath: target mix by years left to the chosen retirement year (e.g. 90/10 far away → 35/65 at the target)
 
 **Vault (priority 2)**
 - [ ] PensionVault: shares per vintage, contributions and cashback tracked separately (FR8)
@@ -73,7 +74,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
 - [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [ ] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
-- [ ] What-if simulator: pick contribution %, swap volume, years and return → projected pension (works without a wallet, great for the demo)
+- [ ] What-if simulator: pick contribution %, swap volume, any number of years / retirement age and return → projected pension (works without a wallet, great for the demo)
 - [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
 - [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
 - [ ] Deploy web to Vercel
