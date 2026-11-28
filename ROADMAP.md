@@ -11,12 +11,12 @@ Priority inside contracts: 1) contribution + ETF purchase, 2) vault + withdrawal
 
 These need the team, not code. Each line has a proposal: confirm it or change it, then tick.
 
-- [ ] Hackathon rules: is code written before the event allowed? → *find out from the organisers; if not, the roadmap is the order of work, not pre-built code*
+- [x] Hackathon rules: code written before the event is allowed
 - [ ] Tracks → *proposal: Uniswap hooks (main), RWA / tokenized assets (second), Chainlink only if we use their prices*
-- [ ] Project name → *ideas: Pensionswap, SwapToRetire, Kouba, Nest Egg (repo stays PensionHook)*
-- [ ] Chain → *proposal: Unichain Sepolia (Uniswap’s own L2); fallback Base Sepolia*
-- [ ] Parameters → *proposal: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before 65; cashback vesting 20%/year over 5 years*
-- [ ] Who does what → *proposal for a 2–3 person team: contracts · indexer + web · demo + pitch*
+- [ ] Project name → *PensionSwap or SwapToRetire (to pick)*. The hook contract is called **PensionHook** (was SaveHook in the docs)
+- [x] Chain: **Ethereum Sepolia** (familiar, easiest faucets). Unichain Sepolia stays as an option
+- [x] Parameters are **configurable**, not hard-coded (bounded admin settings for fees/cap/penalty/vesting; each user picks their own contribution). Defaults: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before 65; cashback vesting 20%/year over 5 years
+- [x] Team: Dimitrios, solo. Keep the cut order strict: cashback first, then extras
 
 ## Phase 1 — Setup
 
@@ -73,6 +73,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
 - [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [ ] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
+- [ ] What-if simulator: pick contribution %, swap volume, years and return → projected pension (works without a wallet, great for the demo)
 - [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
 - [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
 - [ ] Deploy web to Vercel
