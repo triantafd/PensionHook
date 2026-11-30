@@ -8,6 +8,28 @@ forge test                                   # 73 tests: unit, fuzz, invariant
 forge snapshot --match-contract GasTest      # refresh .gas-snapshot
 ```
 
+## Deploy to Ethereum Sepolia
+
+1. Make a **new** wallet only for this testnet (never one with real funds):
+   `cast wallet new` → put the private key in `../.env` as `PRIVATE_KEY=` (the file is git-ignored).
+2. Fund it with ~0.2 Sepolia ETH from a faucet (the full deploy is ~32.5M gas ≈ 0.065 ETH at 2 gwei).
+3. Fill `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` in `../.env`, then:
+
+```bash
+source ../.env
+forge script script/DeploySwapToRetire.s.sol --rpc-url sepolia --broadcast --verify   # deploy + seed + verify
+forge script script/SmokeSwap.s.sol --rpc-url sepolia --broadcast                     # signed 2,500 mEURC swap
+```
+
+`DeploySwapToRetire` mines the hook address (HookMiner + CREATE2), deploys mocks and feeds, clock, glide path, vault,
+registry and hook, wires them, creates and seeds the four pools ($1M per side) and writes every address and pool key to
+`deployments/11155111.json` (commit that file: the indexer and the website read it). It uses Uniswap's Sepolia
+PoolManager and deploys its own `PoolSwapTest` router (passes `hookData`) and `V4Quoter`. On a local chain (31337) it
+also deploys a PoolManager, so the same commands work against `anvil` (Plan B).
+
+Testnet choice: the crypto pool is **mETH/mUSDC** (mock ETH with the ETH/USD feed) instead of native ETH, so it can be
+seeded deeply without faucet ETH. Native ETH is supported by the hook and vault (see the tests).
+
 ## Contracts
 
 | Contract | What it does |

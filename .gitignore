@@ -24,3 +24,6 @@ generated/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local Anvil deployments
+contracts/deployments/31337.json
