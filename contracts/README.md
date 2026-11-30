@@ -13,10 +13,11 @@ forge snapshot --match-contract GasTest      # refresh .gas-snapshot
 1. Make a **new** wallet only for this testnet (never one with real funds):
    `cast wallet new` → put the private key in `../.env` as `PRIVATE_KEY=` (the file is git-ignored).
 2. Fund it with ~0.2 Sepolia ETH from a faucet (the full deploy is ~32.5M gas ≈ 0.065 ETH at 2 gwei).
-3. Fill `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` in `../.env`, then:
+3. Fill `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` in `../.env`, then, from the repo root:
 
 ```bash
-source ../.env
+cd contracts
+source ../.env                       # loads the root .env into this shell (Foundry only auto-reads contracts/.env)
 forge script script/DeploySwapToRetire.s.sol --rpc-url sepolia --broadcast --verify   # deploy + seed + verify
 forge script script/SmokeSwap.s.sol --rpc-url sepolia --broadcast                     # signed 2,500 mEURC swap
 ```
