@@ -41,9 +41,9 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] GlidePath: target mix by years left to the chosen retirement year (e.g. 90/10 far away → 35/65 at the target)
 
 **Vault (priority 2)**
-- [ ] PensionVault: shares per vintage, contributions and cashback tracked separately (FR8)
-- [ ] Withdrawals: contributions 100% yours, cashback vesting 20%/year, 10% penalty before target year, penalty + unvested stay in vault (FR9)
-- [ ] Demo clock (“+5 years”), testnet only
+- [x] PensionVault: shares per vintage, contributions and cashback tracked separately (FR8)
+- [x] Withdrawals: contributions 100% yours, cashback vesting 20%/year, 10% penalty before target year, penalty + unvested stay in vault (FR9)
+- [x] Demo clock (“+5 years”), testnet only
 
 **Cashback (priority 3)**
 - [ ] MemberRegistry: one verified wallet per person (mock KYC), target year, join date, yearly cashback volume

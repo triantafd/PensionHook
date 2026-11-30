@@ -97,6 +97,19 @@ contract PensionHookTest is Fixture {
         assertFalse(hook.nonceUsed(maria, 1));
     }
 
+    /// End to end: swap, "+5 years" on the demo clock, withdraw everything in kind with the 10% penalty.
+    function test_endToEnd_swapThenWithdrawWithPenalty() public {
+        swapIn(maria, eurPool, EURC, 2_500e6, mariaData(1));
+        uint256 value = vault.vintageValue(VINTAGE);
+        clock.advance(5 * 365 days);
+        uint256 spyBefore = mSPY.balanceOf(maria);
+        vm.prank(maria);
+        vault.withdraw(VINTAGE, 10_000, maria);
+        uint256 got = vault.valueOf(SPY, mSPY.balanceOf(maria) - spyBefore);
+        assertGt(got, 0);
+        assertApproxEqRel(vault.vintageValue(VINTAGE), value / 10, 0.001e18, "10% penalty stays in the fund");
+    }
+
     // ---------------------------------------------------------------- FR7: never block a swap
 
     function test_noHookData_plainSwap_sameAsReference() public {
