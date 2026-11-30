@@ -10,7 +10,7 @@ forge snapshot --match-contract GasTest      # refresh .gas-snapshot
 
 ## Live on Unichain Sepolia (chain 1301)
 
-Deployed 30 Nov 2026. All addresses and pool keys: [`deployments/1301.json`](deployments/1301.json).
+Deployed 30 Nov 2026. PensionHook, PensionVault and MemberRegistry are verified on Uniscan. All addresses and pool keys: [`deployments/1301.json`](deployments/1301.json).
 
 | Contract | Address |
 | --- | --- |
@@ -53,13 +53,21 @@ forge script script/SmokeSwap.s.sol --rpc-url unichain_sepolia --broadcast --slo
 ```
 
 `--slow` sends one transaction at a time and stops at the first failure. If a run stops halfway, re-run with
-`--resume`. Verify afterwards on Blockscout (no API key needed; `--resume` sends nothing new, but forge still wants the
-signer, hence `--private-key`):
+`--resume`.
+
+Verify on Uniscan with a free etherscan.io API key (`ETHERSCAN_API_KEY` in `../.env`; Etherscan's API covers chain
+1301). Blockscout's free API rate-limits a full 18-contract run and failed on the v4 test routers.
 
 ```bash
-forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --resume --broadcast \
-  --private-key $PRIVATE_KEY --verify \
-  --verifier blockscout --verifier-url https://unichain-sepolia.blockscout.com/api/
+for c in \
+  "<hook address> src/PensionHook.sol:PensionHook" \
+  "<vault address> src/PensionVault.sol:PensionVault" \
+  "<registry address> src/MemberRegistry.sol:MemberRegistry"
+do
+  set -- $c
+  forge verify-contract $1 $2 --chain 1301 --rpc-url unichain_sepolia --guess-constructor-args --watch \
+    --verifier etherscan --etherscan-api-key $ETHERSCAN_API_KEY
+done
 ```
 
 `DeploySwapToRetire` mines the hook address (HookMiner + CREATE2), deploys mocks and feeds, clock, glide path, vault,

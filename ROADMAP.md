@@ -66,7 +66,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Pools with the hook: EURC/USDC (0.05%), ETH/USDC (0.30%, mETH on testnet); ETF pools USDC/mSPY, USDC/mQQQ
 - [x] Seed liquidity
 - [x] Router that passes `hookData` (v4 `PoolSwapTest`, deployed by the script) + V4 Quoter
-- [ ] Verify contracts on the explorer (first try failed: `--resume` needs `--private-key`; command fixed in `contracts/README.md`)
+- [x] Verify contracts on the explorer (PensionHook, PensionVault, MemberRegistry verified on Uniscan)
 
 ## Phase 4 — Indexer and website
 
