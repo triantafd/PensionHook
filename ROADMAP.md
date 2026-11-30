@@ -88,7 +88,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 5 — Demo
 
-- [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member)
+- [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member) **plus 2–3 more members in Fund 2071**, so the early-withdrawal penalty visibly stays with someone; optional: a Fund 2030 member who withdraws after "+5 years" with no penalty; a reset so the demo can be replayed
 - [ ] "Fly into the piggy bank" animation after a saving swap (polish, after the success card works)
 - [ ] Rehearse the 7-step demo script (3–3.5 min)
 - [ ] Plan B: recorded video + same script on local Anvil
@@ -100,6 +100,8 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 - [ ] Penalty that shrinks with age
 - [ ] LP page: earnings from members vs bots
+- [ ] Members table on The fund (per wallet: balance, vested %, who left and what they left), from the indexer
+- [ ] Admin "Simulator" page: add members, make someone leave early, +5 years, before/after table
 - [ ] Dynamic fees for rebalancing (US14)
 - [ ] Real tokenized ETFs + Chainlink on mainnet, real KYC / proof of personhood
 - [ ] Crypto card integration (US15), remittances
