@@ -28,7 +28,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 ## Phase 2 — Contracts
 
 **First: prove the risky part**
-- [ ] Spike test: hook does a nested swap on an ETF pool in `afterSwap` inside the same transaction (FR4). If it fails → fallback: contribution stays in USDC, ETFs bought in a batch
+- [x] Spike test: hook does a nested swap on an ETF pool in `afterSwap` inside the same transaction (FR4). **Result: works** — same-pool conversion + ETF pool swap + `take` to the vault, all netted by flash accounting (`test/spike/NestedSwapSpike.t.sol`). Fallback not needed
 
 **Core (priority 1)**
 - [ ] Mock tokens mSPY, mQQQ, mEURC and mock Chainlink-style price feeds
