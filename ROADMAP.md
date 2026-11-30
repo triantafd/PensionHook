@@ -70,7 +70,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 4 — Indexer and website
 
-- [ ] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above)
+- [ ] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above). Mockups + user stories: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ); decisions below; demo presentation still to discuss
 
 - [ ] Ponder indexer on hook + vault events, Postgres, deployed on Railway
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
@@ -79,11 +79,17 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] What-if simulator: pick contribution %, swap volume, any number of years / retirement age and return → projected pension (works without a wallet, great for the demo)
 - [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
 - [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
+- [ ] Demo API on Vercel (`web/api/`, testnet admin key only in Vercel env): `verify` (mock KYC) and `advance` (+5 years on the demo clock **and** mSPY/mQQQ feed prices +10%/year, then swaps that realign the ETF pools to the new prices), rate-limited
+- [ ] € / $ switch in the header; € by default (vault values converted with the EURC/USD feed)
+- [ ] Swap in two steps: **Review** (summary) → **Confirm**, then a progress panel (Sign saving → Swap → ETFs bought) and a success card with the explorer link
+- [ ] "Get test tokens" on the Swap screen, shown only when the balance is 0 (`MockToken.faucet`)
+- [ ] Estimate defaults to **10%** (S&P 500 historical average, nominal) with 10% / 6% / 4% presets, "not a guarantee" and a small "≈ in today's money" line
 - [ ] Deploy web to Vercel
 
 ## Phase 5 — Demo
 
 - [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member)
+- [ ] "Fly into the piggy bank" animation after a saving swap (polish, after the success card works)
 - [ ] Rehearse the 7-step demo script (3–3.5 min)
 - [ ] Plan B: recorded video + same script on local Anvil
 - [ ] Fill placeholders in the pitch deck (team name, members, repo, demo URL)

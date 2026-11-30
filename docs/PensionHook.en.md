@@ -88,15 +88,15 @@ The money is never locked: you withdraw part or all of it, whenever you want, in
 
 ## How much you build in 45 years (20 → 65)
 
-With the contribution on by default, travel alone gives ~€40,000 at 65. The contribution and 45 years of compounding do the work. Cashback adds little.
+With the contribution on by default, travel alone gives ~€153,700 at 65 at the S&P 500’s historical average of 10% a year (~€40,400 at a cautious 6%). The contribution and 45 years of compounding do the work. Cashback adds little.
 
-| Scenario | Swap volume / year | In per year | Contributions over 45 years | At 65, 6% | At 65, 4% |
-| --- | --- | --- | --- | --- | --- |
-| A. Travel only, 2% contribution | €8,750 | ~€176 | ~€7,900 | ~€40,400 | ~€22,100 |
-| B. Travel 2% and €20,000 crypto at 1% | €28,750 | ~€396 | ~€17,800 | ~€90,900 | ~€49,800 |
-| C. Active trader €100,000 at 1% and travel 2% | €108,750 | ~€1,225 | ~€55,100 | ~€281,300 | ~€154,100 |
+| Scenario | Swap volume / year | In per year | Contributions over 45 years | At 65, 10% (historical) | At 65, 6% | At 65, 4% |
+| --- | --- | --- | --- | --- | --- | --- |
+| A. Travel only, 2% contribution | €8,750 | ~€176 | ~€7,900 | ~€153,700 | ~€40,400 | ~€22,100 |
+| B. Travel 2% and €20,000 crypto at 1% | €28,750 | ~€396 | ~€17,800 | ~€345,900 | ~€90,900 | ~€49,800 |
+| C. Active trader €100,000 at 1% and travel 2% | €108,750 | ~€1,225 | ~€55,100 | ~€1,070,000 | ~€281,300 | ~€154,100 |
 
-Assumptions: 3–4 trips a year of €2–3k each (≈ €8,750), contribution of 2% on currency and 1% on crypto, cashback of 0.01% on currency and 0.10% on crypto capped at €50 a year, monthly compounding, the same amounts every year, in today’s euros. 6% and 4% are hypothetical returns, not a guarantee. For simplicity we ignore that the glide path lowers returns close to retirement. With cashback only and no contribution, you would collect a few thousand euros at most. That’s why cashback is only given together with a contribution.
+Assumptions: 3–4 trips a year of €2–3k each (≈ €8,750), contribution of 2% on currency and 1% on crypto, cashback of 0.01% on currency and 0.10% on crypto capped at €50 a year, monthly compounding, the same amounts every year. 10% is the S&P 500’s historical average (nominal, before inflation: scenario A is ≈ €51,000 in today’s money at 2.5% inflation); 6% and 4% are cautious alternatives. None is a guarantee. For simplicity we ignore that the glide path lowers returns close to retirement. With cashback only and no contribution, you would collect a few thousand euros (~€18,000 in scenario B even at 10%). That’s why cashback is only given together with a contribution.
 
 ## Users and user stories
 
