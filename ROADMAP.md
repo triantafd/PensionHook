@@ -31,7 +31,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Spike test: hook does a nested swap on an ETF pool in `afterSwap` inside the same transaction (FR4). **Result: works** — same-pool conversion + ETF pool swap + `take` to the vault, all netted by flash accounting (`test/spike/NestedSwapSpike.t.sol`). Fallback not needed
 
 **Core (priority 1)**
-- [ ] Mock tokens mSPY, mQQQ, mEURC and mock Chainlink-style price feeds
+- [x] Mock tokens mSPY, mQQQ, mEURC (+ mUSDC) and mock Chainlink-style price feeds
 - [ ] hookData: user, contributionBps, vintage, deadline, nonce + EIP-712 signature check (FR1)
 - [ ] Default contribution 2% currency / 1% crypto, changed only by signed setting, max 5% (FR2)
 - [ ] `beforeSwap`: take contribution from input with custom accounting (FR3)
