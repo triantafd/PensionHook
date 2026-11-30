@@ -51,11 +51,11 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Cashback only for verified members with a contribution, capped at €50k volume/year (FR6)
 
 **Quality**
-- [ ] Events: Contributed, EtfBought, Cashback, Withdrawn (FR10)
-- [ ] Unit + fuzz tests; invariant: sum of shares = vault value
-- [ ] Invariant: quote = execution, the hook never changes the swap price
+- [x] Events: Contributed, EtfBought, Cashback, Withdrawn (FR10)
+- [x] Unit + fuzz tests; invariant: sum of shares = vault value
+- [x] Invariant: quote = execution, the hook never changes the swap price
 - [x] Replay protection (nonce + deadline)
-- [ ] `forge snapshot`: gas with vs without saving
+- [x] `forge snapshot`: gas with vs without saving (plain 129k, with saving 527k, + cashback 590k; see `contracts/README.md`)
 
 ## Phase 3 — Testnet
 

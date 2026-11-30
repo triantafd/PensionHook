@@ -1,0 +1,4 @@
+GasTest:test_gas_swap_plain() (gas: 129483)
+GasTest:test_gas_swap_usdcIn_withSaving() (gas: 504699)
+GasTest:test_gas_swap_withSaving() (gas: 526668)
+GasTest:test_gas_swap_withSavingAndCashback() (gas: 590022)
