@@ -32,13 +32,13 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 **Core (priority 1)**
 - [x] Mock tokens mSPY, mQQQ, mEURC (+ mUSDC) and mock Chainlink-style price feeds
-- [ ] hookData: user, contributionBps, vintage, deadline, nonce + EIP-712 signature check (FR1)
-- [ ] Default contribution 2% currency / 1% crypto, changed only by signed setting, max 5% (FR2)
-- [ ] `beforeSwap`: take contribution from input with custom accounting (FR3)
-- [ ] `afterSwap`: buy mSPY / mQQQ per GlidePath with slippage limit (FR4)
-- [ ] No hookData or bad signature → normal swap, normal fee, nothing taken (FR7)
-- [ ] Retirement year is free: each member picks any target year (earlier or later than 65); penalty and glide path follow that year
-- [ ] GlidePath: target mix by years left to the chosen retirement year (e.g. 90/10 far away → 35/65 at the target)
+- [x] hookData: user, contributionBps, vintage, deadline, nonce + EIP-712 signature check (FR1)
+- [x] Default contribution 2% currency / 1% crypto, changed only by signed setting, max 5% (FR2)
+- [x] `beforeSwap`: take contribution from input with custom accounting (FR3)
+- [x] `afterSwap`: buy mSPY / mQQQ per GlidePath with slippage limit (FR4)
+- [x] No hookData or bad signature → normal swap, normal fee, nothing taken (FR7)
+- [x] Retirement year is free: each member picks any target year (earlier or later than 65); penalty and glide path follow that year
+- [x] GlidePath: target mix by years left to the chosen retirement year (e.g. 90/10 far away → 35/65 at the target)
 
 **Vault (priority 2)**
 - [ ] PensionVault: shares per vintage, contributions and cashback tracked separately (FR8)
@@ -54,7 +54,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Events: Contributed, EtfBought, Cashback, Withdrawn (FR10)
 - [ ] Unit + fuzz tests; invariant: sum of shares = vault value
 - [ ] Invariant: quote = execution, the hook never changes the swap price
-- [ ] Replay protection (nonce + deadline)
+- [x] Replay protection (nonce + deadline)
 - [ ] `forge snapshot`: gas with vs without saving
 
 ## Phase 3 — Testnet
