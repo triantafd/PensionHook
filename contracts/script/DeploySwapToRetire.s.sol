@@ -31,11 +31,11 @@ import {MockPriceFeed} from "../src/mocks/MockPriceFeed.sol";
 
 /// @notice Deploys the whole SwapToRetire testnet stack and seeds the pools.
 ///
-///   Sepolia:  forge script script/DeploySwapToRetire.s.sol --rpc-url sepolia --broadcast --verify
+///   Testnet:  forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --broadcast --slow
 ///   Local:    anvil  &  forge script script/DeploySwapToRetire.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
 ///
 /// Reads PRIVATE_KEY from the environment (.env, never committed): a NEW testnet-only wallet.
-/// On Sepolia it uses Uniswap's PoolManager; on a local chain (31337) it deploys one.
+/// On a public chain it uses Uniswap's PoolManager (hookmate addresses); on a local chain (31337) it deploys one.
 /// Writes all addresses and pool keys to deployments/<chainId>.json for the indexer and the website.
 ///
 /// Testnet choices: the crypto pool uses a mock "mETH" (same ETH/USD feed) instead of native ETH, so it can

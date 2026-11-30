@@ -3,17 +3,17 @@ import { createConfig } from "ponder";
 import { ExampleContractAbi } from "./abis/ExampleContractAbi";
 
 // Phase 4: replace ExampleContract with PensionHook + PensionVault (ABIs from contracts/out)
-// and the addresses from contracts/deployments/sepolia.json.
+// and the addresses from contracts/deployments/1301.json.
 export default createConfig({
   chains: {
-    sepolia: {
-      id: 11155111,
-      rpc: process.env.PONDER_RPC_URL_11155111!,
+    unichainSepolia: {
+      id: 1301,
+      rpc: process.env.PONDER_RPC_URL_1301!,
     },
   },
   contracts: {
     ExampleContract: {
-      chain: "sepolia",
+      chain: "unichainSepolia",
       abi: ExampleContractAbi,
       address: "0x0000000000000000000000000000000000000000",
       startBlock: 0,

@@ -20,7 +20,7 @@ import {MockToken} from "../src/mocks/MockToken.sol";
 /// vintage 2071) and exchanges 2,500 mEURC for mUSDC through the router with hookData. Prints the quote,
 /// the executed output and the pension balance. Proves router + hookData + quoter on the live chain.
 ///
-///   forge script script/SmokeSwap.s.sol --rpc-url sepolia --broadcast
+///   forge script script/SmokeSwap.s.sol --rpc-url unichain_sepolia --broadcast --slow
 contract SmokeSwap is Script {
     PensionHook hook;
     PensionVault vault;

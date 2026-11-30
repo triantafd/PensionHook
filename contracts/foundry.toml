@@ -28,13 +28,9 @@ fail_on_revert = false
 runs = 1024
 
 [rpc_endpoints]
+unichain_sepolia = "${UNICHAIN_SEPOLIA_RPC_URL}"
 sepolia = "${SEPOLIA_RPC_URL}"
-
-[etherscan]
-sepolia = { key = "${ETHERSCAN_API_KEY}" }
 
 [fmt]
 line_length = 120
 
-[lint]
-lint_on_build = false

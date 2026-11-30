@@ -8,25 +8,39 @@ forge test                                   # 73 tests: unit, fuzz, invariant
 forge snapshot --match-contract GasTest      # refresh .gas-snapshot
 ```
 
-## Deploy to Ethereum Sepolia
+## Deploy to Unichain Sepolia
 
-1. Make a **new** wallet only for this testnet (never one with real funds):
-   `cast wallet new` → put the private key in `../.env` as `PRIVATE_KEY=` (the file is git-ignored).
-2. Fund it with ~0.2 Sepolia ETH from a faucet (the full deploy is ~32.5M gas ≈ 0.065 ETH at 2 gwei).
-3. Fill `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` in `../.env`, then, from the repo root:
+Why not Ethereum Sepolia: since 6 Oct 2026 Sepolia runs the Glamsterdam fork, whose EIP-8037 reprices state creation.
+No released Foundry (stable 1.5.1, nightly 1.6.0) simulates it, so forge sets gas limits that are too low and every
+contract creation runs out of gas on-chain. Unichain Sepolia (chain 1301, Uniswap's L2, v4 deployed) is not affected.
+
+1. Use a wallet made only for testnets (never one with real funds). Put its key in `../.env` as `PRIVATE_KEY=0x…`
+   (the file is git-ignored; add the `0x` if your wallet shows the key without it).
+2. Get Unichain Sepolia ETH: a faucet (Alchemy, QuickNode) or bridge Sepolia ETH (Superbridge, or send to the
+   canonical bridge `0xea58fcA6849d79EAd1f26608855c2D6407d54Ce2` on Sepolia). ~0.05 ETH is plenty.
+3. Set `UNICHAIN_SEPOLIA_RPC_URL` in `../.env`, then, from the repo root:
 
 ```bash
 cd contracts
-source ../.env                       # loads the root .env into this shell (Foundry only auto-reads contracts/.env)
-forge script script/DeploySwapToRetire.s.sol --rpc-url sepolia --broadcast --verify   # deploy + seed + verify
-forge script script/SmokeSwap.s.sol --rpc-url sepolia --broadcast                     # signed 2,500 mEURC swap
+set -a; source ../.env; set +a       # load AND export the root .env (Foundry only auto-reads contracts/.env)
+cast balance $(cast wallet address --private-key $PRIVATE_KEY) --ether --rpc-url unichain_sepolia
+forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --broadcast --slow
+forge script script/SmokeSwap.s.sol --rpc-url unichain_sepolia --broadcast --slow   # signed 2,500 mEURC swap
+```
+
+`--slow` sends one transaction at a time and stops at the first failure. If a run stops halfway, re-run with
+`--resume`. Verify afterwards on Blockscout (no key needed):
+
+```bash
+forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --resume --verify \
+  --verifier blockscout --verifier-url https://unichain-sepolia.blockscout.com/api/
 ```
 
 `DeploySwapToRetire` mines the hook address (HookMiner + CREATE2), deploys mocks and feeds, clock, glide path, vault,
 registry and hook, wires them, creates and seeds the four pools ($1M per side) and writes every address and pool key to
-`deployments/11155111.json` (commit that file: the indexer and the website read it). It uses Uniswap's Sepolia
-PoolManager and deploys its own `PoolSwapTest` router (passes `hookData`) and `V4Quoter`. On a local chain (31337) it
-also deploys a PoolManager, so the same commands work against `anvil` (Plan B).
+`deployments/<chainId>.json` (`deployments/1301.json`: commit it, the indexer and the website read it). It uses
+Uniswap's PoolManager for the chain (from hookmate) and deploys its own `PoolSwapTest` router (passes `hookData`) and
+`V4Quoter`. On a local chain (31337) it also deploys a PoolManager, so the same commands work against `anvil` (Plan B).
 
 Testnet choice: the crypto pool is **mETH/mUSDC** (mock ETH with the ETH/USD feed) instead of native ETH, so it can be
 seeded deeply without faucet ETH. Native ETH is supported by the hook and vault (see the tests).
@@ -66,7 +80,7 @@ Same €2,500 EURC → USDC swap through `PoolSwapTest`, warm pools:
 | With saving + cashback (registry lookup) | 590,022 | +461k |
 | USDC input with saving (no conversion) | 504,699 | +375k |
 
-The extra cost is the nested swaps (same-pool conversion and two ETF pools), the oracle reads and the vault deposit. At Sepolia/L2 gas prices this is cents; on mainnet, a batched purchase would be the cheaper design.
+The extra cost is the nested swaps (same-pool conversion and two ETF pools), the oracle reads and the vault deposit. At testnet/L2 gas prices this is cents; on mainnet, a batched purchase would be the cheaper design.
 
 ## Key tests
 

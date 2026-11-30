@@ -183,17 +183,17 @@ The first rule: without the user’s signature, the hook doesn’t touch a cent 
 
 ## Architecture
 
-Contracts on Ethereum Sepolia: Router → PoolManager → PensionHook (before: contribution · after: ETF purchase) ↔ MemberRegistry; PensionHook → PensionVault ← GlidePath; PensionVault ↔ pools with the hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: user wallet → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
+Contracts on Unichain Sepolia: Router → PoolManager → PensionHook (before: contribution · after: ETF purchase) ↔ MemberRegistry; PensionHook → PensionVault ← GlidePath; PensionVault ↔ pools with the hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: user wallet → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
 
 The swap price is the same for everyone. For members, in beforeSwap the hook takes the contribution and, if there is a contribution, also keeps a small part of the fee as cashback. In afterSwap it uses the contribution to buy mSPY and mQQQ from the ETF pools, inside the same transaction, and deposits them into the vault. The MemberRegistry says who is a verified member and how much cashback they have received this year. The vault handles withdrawals with vesting and the penalty.
 
 ## Tech stack and deployment
 
-A monorepo on GitHub with three parts (`contracts`, `indexer`, `web`), all in TypeScript and Solidity. Contracts go to Ethereum Sepolia (familiar, with the easiest faucets), with Unichain Sepolia as an alternative. v4 is deployed on both testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
+A monorepo on GitHub with three parts (`contracts`, `indexer`, `web`), all in TypeScript and Solidity. Contracts go to Unichain Sepolia, Uniswap’s own L2 (Ethereum Sepolia was the first choice, but its Glamsterdam fork breaks today’s deploy tooling). v4 is deployed on both testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
 
 | Part | Technologies | Why | Where we deploy |
 | --- | --- | --- | --- |
-| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | The standard for v4 hooks. Fuzz and invariant tests out of the box | **Ethereum Sepolia** (or Unichain Sepolia) |
+| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | The standard for v4 hooks. Fuzz and invariant tests out of the box | **Unichain Sepolia** (or Base Sepolia) |
 | Demo assets | Mock ERC-20s (mSPY, mQQQ, mEURC, mUSDC, and mETH for the crypto pool on testnet) and mock price feeds with the same interface as Chainlink | Real tokenized ETFs live on mainnet and require KYC. Chainlink feeds for SPYon and QQQon already exist on mainnet ([Cointelegraph](https://cointelegraph.com/news/ondo-integrates-chainlink-data-feeds-for-tokenized-stocks-on-ethereum-mainnet)), so switching will be a change of address | Same place as the contracts |
 | Indexer | **Ponder** (TypeScript, viem) or Envio HyperIndex | Ponder writes events to Postgres and exposes a typed API ([Ponder](https://github.com/ponder-sh/ponder)). Envio maintains the v4 community indexer ([Uniswap docs](https://developers.uniswap.org/docs/community/tooling/v4-community-indexer)) | **Railway** (or Render) |
 | Database | **Postgres** | Required by Ponder | Railway or Neon |
@@ -277,14 +277,14 @@ We say them first in the presentation: a pension product that hides its risks lo
 We estimate 4 days at the same pace as the gym booking project. If the hackathon rules require code written on site, the plan is the order of the steps, not the days.
 
 1. **Day 1, contracts:** PensionHook (contribution, ETF purchase in afterSwap, cashback), MemberRegistry, PensionVault (with vesting and penalty), GlidePath, mock tokens and feeds. First test: the ETF purchase inside the swap. Unit and fuzz tests in Foundry.
-2. **Day 2, testnet:** mining the hook address, deploying to Ethereum Sepolia, the pools, liquidity, a router with `hookData`. This is where most surprises are.
+2. **Day 2, testnet:** mining the hook address, deploying to Unichain Sepolia, the pools, liquidity, a router with `hookData`. This is where most surprises are.
 3. **Day 3, indexer and website:** Ponder + Postgres on Railway, the five screens in React, deploy to Vercel.
 4. **Day 4, demo:** a script that seeds the demo, animations, Plan B video, a timed rehearsal of the presentation.
 
 ## Open decisions
 
 - ~~Project name~~ → decided: **SwapToRetire**, hook contract **PensionHook**.
-- ~~Chain~~ → decided: **Ethereum Sepolia** (Unichain Sepolia stays as an option).
+- ~~Chain~~ → decided: **Unichain Sepolia** (switched from Ethereum Sepolia: its Glamsterdam fork reprices state creation and Foundry cannot simulate it yet).
 - Default contribution: 2% on currency, 1% on trading (proposed). Minimum contribution for cashback: >0%.
 - Fees: 0.05% on currency (0.01% cashback), 0.30% on crypto (0.10% cashback) (proposed).
 - Cashback cap: €50,000 of volume per member per year (proposed).

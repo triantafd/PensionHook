@@ -2,7 +2,7 @@
 
 **SwapToRetire** is a Uniswap v4 hook (contract `PensionHook`) that turns every swap into retirement saving. On each swap it takes a small default contribution (2% on currency, 1% on trading), buys tokenized S&P 500 and Nasdaq **in the same transaction**, and adds a small cashback from the LPs’ fee for verified members. Savings live in a target-date pension vault with a glide path, vesting on cashback and a 10% early-withdrawal penalty that stays with the remaining members.
 
-> Hackathon project, testnet prototype (Ethereum Sepolia). Not investment advice. All return figures are hypothetical.
+> Hackathon project, testnet prototype (Unichain Sepolia). Not investment advice. All return figures are hypothetical.
 
 ## What’s in this repo
 
@@ -32,7 +32,7 @@ Maria, 20, exchanges €2,500 into dollars for a trip. Her 2% contribution (€5
 
 ## Planned stack
 
-Solidity + Foundry, OpenZeppelin `uniswap-hooks`, Ethereum Sepolia · Ponder + Postgres on Railway · React + TypeScript + Vite, wagmi + viem, RainbowKit on Vercel · GitHub Actions CI.
+Solidity + Foundry, OpenZeppelin `uniswap-hooks`, Unichain Sepolia · Ponder + Postgres on Railway · React + TypeScript + Vite, wagmi + viem, RainbowKit on Vercel · GitHub Actions CI.
 
 ## Getting started
 
@@ -43,4 +43,4 @@ cd ../web && npm ci && npm run build           # website
 cd ../indexer && npm ci && npx tsc --noEmit    # indexer
 ```
 
-Keys: copy `.env.example` to `.env` and use a **new wallet made only for Sepolia** (`cast wallet new`). `.env` is git-ignored; never commit a key.
+Keys: copy `.env.example` to `.env` and use a **new wallet made only for the testnet** (`cast wallet new`). `.env` is git-ignored; never commit a key.

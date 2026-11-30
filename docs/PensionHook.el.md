@@ -183,17 +183,17 @@
 
 ## Αρχιτεκτονική
 
-Contracts στο Ethereum Sepolia: Router → PoolManager → PensionHook (before: εισφορά · after: αγορά ETF) ↔ MemberRegistry· PensionHook → PensionVault ← GlidePath· PensionVault ↔ pools με το hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: wallet χρήστη → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
+Contracts στο Unichain Sepolia: Router → PoolManager → PensionHook (before: εισφορά · after: αγορά ETF) ↔ MemberRegistry· PensionHook → PensionVault ← GlidePath· PensionVault ↔ pools με το hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: wallet χρήστη → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
 
 Η τιμή του swap είναι ίδια για όλους. Για τα μέλη, στο beforeSwap το hook κρατά την εισφορά και, αν υπάρχει εισφορά, κρατά και ένα μικρό μέρος του fee ως cashback. Στο afterSwap αγοράζει με την εισφορά mSPY και mQQQ από τα pools των ETF, μέσα στην ίδια συναλλαγή, και τα καταθέτει στο vault. Το MemberRegistry λέει ποιος είναι επαληθευμένο μέλος και πόσο cashback έχει πάρει φέτος. Το vault κάνει τις αναλήψεις με vesting και ποινή.
 
 ## Tech stack και deploy
 
-Ένα monorepo στο GitHub με τρία κομμάτια (`contracts`, `indexer`, `web`), όλα σε TypeScript και Solidity. Τα contracts πάνε στο Ethereum Sepolia (γνωστό, με τα πιο εύκολα faucets), με εναλλακτικά το Unichain Sepolia. Το v4 υπάρχει και στα δύο testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
+Ένα monorepo στο GitHub με τρία κομμάτια (`contracts`, `indexer`, `web`), όλα σε TypeScript και Solidity. Τα contracts πάνε στο Unichain Sepolia, το L2 της ίδιας της Uniswap (πρώτη επιλογή ήταν το Ethereum Sepolia, αλλά το fork Glamsterdam του σπάει τα σημερινά εργαλεία deploy). Το v4 υπάρχει και στα δύο testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
 
 | Κομμάτι | Τεχνολογίες | Γιατί | Πού το ανεβάζουμε |
 | --- | --- | --- | --- |
-| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | Το στάνταρ για v4 hooks. Fuzz και invariant tests από το κουτί | **Ethereum Sepolia** (ή Unichain Sepolia) |
+| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | Το στάνταρ για v4 hooks. Fuzz και invariant tests από το κουτί | **Unichain Sepolia** (ή Base Sepolia) |
 | Assets στο demo | Mock ERC-20 (mSPY, mQQQ, mEURC, mUSDC, και mETH για το crypto pool στο testnet) και mock price feeds με το ίδιο interface με το Chainlink | Τα πραγματικά tokenized ETFs ζουν στο mainnet και θέλουν KYC. Στο mainnet υπάρχουν ήδη Chainlink feeds για SPYon και QQQon ([Cointelegraph](https://cointelegraph.com/news/ondo-integrates-chainlink-data-feeds-for-tokenized-stocks-on-ethereum-mainnet)), άρα η μετάβαση θα είναι αλλαγή διεύθυνσης | Εδώ και τα contracts |
 | Indexer | **Ponder** (TypeScript, viem) ή Envio HyperIndex | Το Ponder γράφει τα events σε Postgres και βγάζει API με τύπους ([Ponder](https://github.com/ponder-sh/ponder)). Το Envio συντηρεί το v4 community indexer ([Uniswap docs](https://developers.uniswap.org/docs/community/tooling/v4-community-indexer)) | **Railway** (ή Render) |
 | Βάση | **Postgres** | Τη χρειάζεται το Ponder | Railway ή Neon |
@@ -277,14 +277,14 @@ Contracts στο Ethereum Sepolia: Router → PoolManager → PensionHook (befor
 Υπολογίζουμε 4 μέρες με τον ίδιο ρυθμό με το gym booking. Αν οι κανόνες του hackathon ζητούν κώδικα γραμμένο εκεί, το πλάνο είναι η σειρά των βημάτων, όχι οι μέρες.
 
 1. **Μέρα 1, contracts:** PensionHook (εισφορά, αγορά ETF στο afterSwap, cashback), MemberRegistry, PensionVault (με vesting και ποινή), GlidePath, mock tokens και feeds. Πρώτο test: η αγορά ETF μέσα στο swap. Unit και fuzz tests σε Foundry.
-2. **Μέρα 2, testnet:** mining διεύθυνσης hook, deploy στο Ethereum Sepolia, τρία pools, ρευστότητα, router με `hookData`. Εδώ είναι οι περισσότερες εκπλήξεις.
+2. **Μέρα 2, testnet:** mining διεύθυνσης hook, deploy στο Unichain Sepolia, τρία pools, ρευστότητα, router με `hookData`. Εδώ είναι οι περισσότερες εκπλήξεις.
 3. **Μέρα 3, indexer και website:** Ponder + Postgres στο Railway, οι πέντε οθόνες σε React, deploy στο Vercel.
 4. **Μέρα 4, demo:** script που γεμίζει το demo, animations, βίντεο plan B, πρόβα παρουσίασης με χρονόμετρο.
 
 ## Ανοιχτές αποφάσεις
 
 - ~~Όνομα project~~ → αποφασίστηκε: **SwapToRetire**, contract του hook **PensionHook**.
-- ~~Chain~~ → αποφασίστηκε: **Ethereum Sepolia** (το Unichain Sepolia μένει ως επιλογή).
+- ~~Chain~~ → αποφασίστηκε: **Unichain Sepolia** (αλλαγή από Ethereum Sepolia: το fork Glamsterdam αλλάζει το κόστος δημιουργίας state και το Foundry δεν το προσομοιώνει ακόμα).
 - Εισφορά από προεπιλογή: 2% στο συνάλλαγμα, 1% στο trading (πρόταση). Ελάχιστη εισφορά για cashback: >0%.
 - Fees: 0,05% στο συνάλλαγμα (0,01% cashback), 0,30% στο crypto (0,10% cashback) (πρόταση).
 - Όριο cashback: 50.000 € όγκου ανά μέλος τον χρόνο (πρόταση).

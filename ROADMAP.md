@@ -14,7 +14,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Hackathon rules: code written before the event is allowed
 - [x] Tracks: Uniswap hooks (main), RWA / tokenized assets, Chainlink (price feeds). Adjust to the event’s prize list
 - [x] Project name: **SwapToRetire**. The hook contract is called **PensionHook** (renamed from SaveHook in docs and slides)
-- [x] Chain: **Ethereum Sepolia** (familiar, easiest faucets). Unichain Sepolia stays as an option
+- [x] Chain: **Unichain Sepolia** (chain 1301). Was Ethereum Sepolia, switched on 30 Nov 2026: Sepolia runs the Glamsterdam fork (EIP-8037 state-gas repricing, since 6 Oct 2026) and no released Foundry simulates it yet, so every deploy runs out of gas
 - [x] Parameters are **configurable**, not hard-coded (bounded admin settings for fees/cap/penalty/vesting; each user picks their own contribution). Defaults: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before the member’s chosen retirement year; cashback vesting 20%/year over 5 years
 - [x] Team: Dimitrios, solo, with plenty of time before the event
 
@@ -59,10 +59,10 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 3 — Testnet
 
-> Scripts ready and tested end to end on a local Anvil chain: `contracts/script/DeploySwapToRetire.s.sol` (mines the hook address, deploys, wires, creates and seeds the pools, writes `deployments/<chainId>.json`) and `contracts/script/SmokeSwap.s.sol` (signed swap through the router, quote = execution). To run on Sepolia you need the new testnet wallet in `.env`; steps in `contracts/README.md`. Tick the boxes after the Sepolia run.
+> Scripts ready and tested end to end on a local Anvil chain: `contracts/script/DeploySwapToRetire.s.sol` (mines the hook address, deploys, wires, creates and seeds the pools, writes `deployments/<chainId>.json`) and `contracts/script/SmokeSwap.s.sol` (signed swap through the router, quote = execution). To run on Unichain Sepolia you need the testnet wallet in `.env`; steps in `contracts/README.md`. Tick the boxes after the run.
 
 - [ ] Mine hook address (HookMiner)
-- [ ] Deploy hook, registry, vault, glide path, mocks to Ethereum Sepolia
+- [ ] Deploy hook, registry, vault, glide path, mocks to Unichain Sepolia
 - [ ] Pools with the hook: EURC/USDC (0.05%), ETH/USDC (0.30%, mETH on testnet); ETF pools USDC/mSPY, USDC/mQQQ
 - [ ] Seed liquidity
 - [ ] Router that passes `hookData` (v4 `PoolSwapTest`, deployed by the script) + V4 Quoter
