@@ -1,4 +1,4 @@
-# Every Swap Builds Your Pension — Analysis, Requirements & Tech Stack
+# SwapToRetire: Every Swap Builds Your Pension — Analysis, Requirements & Tech Stack
 
 Nov 28, 2026 · Dimitrios
 
@@ -12,7 +12,7 @@ Nov 28, 2026 · Dimitrios
 - **Everyone wins:** members get a pension, LPs get real customers, and arbitrage bots pay the full fee.
 - **Why only v4:** contribution, ETF purchase and fee split all happen inside the same swap, with flash accounting. One transaction, no extra step.
 - **Pitch:** “Every swap builds your pension.” Revolut proved that people want automatic saving. We bring it on-chain, into a pension fund you own.
-- **Name:** temporary, see “Open decisions”.
+- **Name:** SwapToRetire. The hook contract is called PensionHook.
 
 ## How it works
 
@@ -126,8 +126,8 @@ The MVP shows the contribution with an ETF purchase inside the same swap, the fu
 
 **MVP (hackathon)**
 
-- **SaveHook, beforeSwap:** checks the signed hookData. For members it takes the contribution (by default 2% on currency, 1% on trading) with custom accounting. If the member has a contribution, it lowers the LP fee (e.g. 0.04% instead of 0.05%) and keeps the difference as cashback, so the total charge stays the same. For non-members: the normal fee, nothing else. Exact-input swaps only in the MVP.
-- **SaveHook, afterSwap:** uses the contribution to immediately swap on the USDC/mSPY and USDC/mQQQ pools, according to the GlidePath, inside the same transaction (flash accounting) and with a slippage limit. This is the core technical “wow”. If the purchase fails, the contribution stays in USDC.
+- **PensionHook, beforeSwap:** checks the signed hookData. For members it takes the contribution (by default 2% on currency, 1% on trading) with custom accounting. If the member has a contribution, it lowers the LP fee (e.g. 0.04% instead of 0.05%) and keeps the difference as cashback, so the total charge stays the same. For non-members: the normal fee, nothing else. Exact-input swaps only in the MVP.
+- **PensionHook, afterSwap:** uses the contribution to immediately swap on the USDC/mSPY and USDC/mQQQ pools, according to the GlidePath, inside the same transaction (flash accounting) and with a slippage limit. This is the core technical “wow”. If the purchase fails, the contribution stays in USDC.
 - **MemberRegistry:** one wallet per verified person (mock KYC in the demo), target year, join date and the current year’s cashback volume (for the €50,000 cap).
 - **PensionVault:** holds the ETF tokens, issues shares per target year (e.g. “2071”) and tracks contributions and cashback separately. Withdrawals with 20%-per-year vesting on cashback and a 10% penalty before 65. The penalty and the unvested part stay in the vault.
 - **GlidePath:** a simple function that gives the target mix per year (e.g. 90/10 at 20, 35/65 at 65).
@@ -183,17 +183,17 @@ The first rule: without the user’s signature, the hook doesn’t touch a cent 
 
 ## Architecture
 
-Contracts on Unichain Sepolia: Router → PoolManager → SaveHook (before: contribution · after: ETF purchase) ↔ MemberRegistry; SaveHook → PensionVault ← GlidePath; PensionVault ↔ pools with the hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: user wallet → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
+Contracts on Ethereum Sepolia: Router → PoolManager → PensionHook (before: contribution · after: ETF purchase) ↔ MemberRegistry; PensionHook → PensionVault ← GlidePath; PensionVault ↔ pools with the hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: user wallet → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
 
 The swap price is the same for everyone. For members, in beforeSwap the hook takes the contribution and, if there is a contribution, also keeps a small part of the fee as cashback. In afterSwap it uses the contribution to buy mSPY and mQQQ from the ETF pools, inside the same transaction, and deposits them into the vault. The MemberRegistry says who is a verified member and how much cashback they have received this year. The vault handles withdrawals with vesting and the penalty.
 
 ## Tech stack and deployment
 
-A monorepo on GitHub with three parts (`contracts`, `indexer`, `web`), all in TypeScript and Solidity. Contracts go to Unichain Sepolia, Uniswap’s own L2, with Base Sepolia as an alternative. v4 is deployed on both testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
+A monorepo on GitHub with three parts (`contracts`, `indexer`, `web`), all in TypeScript and Solidity. Contracts go to Ethereum Sepolia (familiar, with the easiest faucets), with Unichain Sepolia as an alternative. v4 is deployed on both testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
 
 | Part | Technologies | Why | Where we deploy |
 | --- | --- | --- | --- |
-| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | The standard for v4 hooks. Fuzz and invariant tests out of the box | **Unichain Sepolia** (or Base Sepolia) |
+| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | The standard for v4 hooks. Fuzz and invariant tests out of the box | **Ethereum Sepolia** (or Unichain Sepolia) |
 | Demo assets | Mock ERC-20s (mSPY, mQQQ, mEURC) and mock price feeds with the same interface as Chainlink | Real tokenized ETFs live on mainnet and require KYC. Chainlink feeds for SPYon and QQQon already exist on mainnet ([Cointelegraph](https://cointelegraph.com/news/ondo-integrates-chainlink-data-feeds-for-tokenized-stocks-on-ethereum-mainnet)), so switching will be a change of address | Same place as the contracts |
 | Indexer | **Ponder** (TypeScript, viem) or Envio HyperIndex | Ponder writes events to Postgres and exposes a typed API ([Ponder](https://github.com/ponder-sh/ponder)). Envio maintains the v4 community indexer ([Uniswap docs](https://developers.uniswap.org/docs/community/tooling/v4-community-indexer)) | **Railway** (or Render) |
 | Database | **Postgres** | Required by Ponder | Railway or Neon |
@@ -276,15 +276,15 @@ We say them first in the presentation: a pension product that hides its risks lo
 
 We estimate 4 days at the same pace as the gym booking project. If the hackathon rules require code written on site, the plan is the order of the steps, not the days.
 
-1. **Day 1, contracts:** SaveHook (contribution, ETF purchase in afterSwap, cashback), MemberRegistry, PensionVault (with vesting and penalty), GlidePath, mock tokens and feeds. First test: the ETF purchase inside the swap. Unit and fuzz tests in Foundry.
-2. **Day 2, testnet:** mining the hook address, deploying to Unichain Sepolia, the pools, liquidity, a router with `hookData`. This is where most surprises are.
+1. **Day 1, contracts:** PensionHook (contribution, ETF purchase in afterSwap, cashback), MemberRegistry, PensionVault (with vesting and penalty), GlidePath, mock tokens and feeds. First test: the ETF purchase inside the swap. Unit and fuzz tests in Foundry.
+2. **Day 2, testnet:** mining the hook address, deploying to Ethereum Sepolia, the pools, liquidity, a router with `hookData`. This is where most surprises are.
 3. **Day 3, indexer and website:** Ponder + Postgres on Railway, the five screens in React, deploy to Vercel.
 4. **Day 4, demo:** a script that seeds the demo, animations, Plan B video, a timed rehearsal of the presentation.
 
 ## Open decisions
 
-- Project name. Ideas: Pensionswap, SwapToRetire, Kouba (from the Greek for piggy bank), Nest Egg.
-- Chain: Unichain Sepolia (proposed) or Base Sepolia.
+- ~~Project name~~ → decided: **SwapToRetire**, hook contract **PensionHook**.
+- ~~Chain~~ → decided: **Ethereum Sepolia** (Unichain Sepolia stays as an option).
 - Default contribution: 2% on currency, 1% on trading (proposed). Minimum contribution for cashback: >0%.
 - Fees: 0.05% on currency (0.01% cashback), 0.30% on crypto (0.10% cashback) (proposed).
 - Cashback cap: €50,000 of volume per member per year (proposed).

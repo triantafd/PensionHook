@@ -13,7 +13,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 - [x] Hackathon rules: code written before the event is allowed
 - [x] Tracks: Uniswap hooks (main), RWA / tokenized assets, Chainlink (price feeds). Adjust to the event’s prize list
-- [ ] Project name → *recommended: **SwapToRetire** (alternative: PensionSwap)*. The hook contract is called **PensionHook** (was SaveHook in the docs)
+- [x] Project name: **SwapToRetire**. The hook contract is called **PensionHook** (renamed from SaveHook in docs and slides)
 - [x] Chain: **Ethereum Sepolia** (familiar, easiest faucets). Unichain Sepolia stays as an option
 - [x] Parameters are **configurable**, not hard-coded (bounded admin settings for fees/cap/penalty/vesting; each user picks their own contribution). Defaults: contribution 2% currency / 1% trading (on by default, max 5%); fees 0.05% currency / 0.30% ETH; cashback 0.01% / 0.10%; cashback cap €50k volume/year; 10% penalty before the member’s chosen retirement year; cashback vesting 20%/year over 5 years
 - [x] Team: Dimitrios, solo, with plenty of time before the event
@@ -60,7 +60,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 ## Phase 3 — Testnet
 
 - [ ] Mine hook address (HookMiner)
-- [ ] Deploy hook, registry, vault, glide path, mocks to Unichain Sepolia
+- [ ] Deploy hook, registry, vault, glide path, mocks to Ethereum Sepolia
 - [ ] Pools with the hook: EURC/USDC (0.05%), ETH/USDC (0.30%); ETF pools USDC/mSPY, USDC/mQQQ
 - [ ] Seed liquidity
 - [ ] Router that passes `hookData` (Universal Router or our own) + V4 Quoter

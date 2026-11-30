@@ -1,4 +1,4 @@
-# Every Swap Builds Your Pension — Ανάλυση, Requirements & Tech Stack
+# SwapToRetire: Every Swap Builds Your Pension — Ανάλυση, Requirements & Tech Stack
 
 28 Νοεμβρίου 2026 · Dimitrios
 
@@ -12,7 +12,7 @@
 - **Κερδίζουν όλοι:** τα μέλη παίρνουν σύνταξη, οι LP πραγματικούς πελάτες, και τα arbitrage bots πληρώνουν ολόκληρο το fee.
 - **Γιατί μόνο με v4:** εισφορά, αγορά ETF και μοιρασιά του fee γίνονται μέσα στο ίδιο swap, με flash accounting. Μία συναλλαγή, κανένα επιπλέον βήμα.
 - **Pitch:** «Every swap builds your pension.» Η Revolut απέδειξε ότι ο κόσμος θέλει αυτόματη αποταμίευση. Εμείς τη φέρνουμε on-chain, σε συνταξιοδοτικό που ανήκει σε σένα.
-- **Όνομα:** προσωρινό, δες «Ανοιχτές αποφάσεις».
+- **Όνομα:** SwapToRetire. Το contract του hook λέγεται PensionHook.
 
 ## Πώς δουλεύει
 
@@ -126,8 +126,8 @@
 
 **MVP (hackathon)**
 
-- **SaveHook, beforeSwap:** ελέγχει το υπογεγραμμένο hookData. Για μέλη κρατά την εισφορά (από προεπιλογή 2% στο συνάλλαγμα, 1% στο trading) με custom accounting. Αν το μέλος έχει εισφορά, χαμηλώνει το LP fee (π.χ. 0,04% αντί 0,05%) και κρατά τη διαφορά ως cashback, ώστε η συνολική χρέωση να μένει ίδια. Για μη-μέλη: κανονικό fee, τίποτα άλλο. Μόνο exact-input swaps στο MVP.
-- **SaveHook, afterSwap:** με την εισφορά κάνει αμέσως swap στα pools USDC/mSPY και USDC/mQQQ, με βάση το GlidePath, μέσα στην ίδια συναλλαγή (flash accounting) και με όριο slippage. Αυτό είναι το κεντρικό τεχνικό «wow». Αν η αγορά αποτύχει, η εισφορά μένει σε USDC.
+- **PensionHook, beforeSwap:** ελέγχει το υπογεγραμμένο hookData. Για μέλη κρατά την εισφορά (από προεπιλογή 2% στο συνάλλαγμα, 1% στο trading) με custom accounting. Αν το μέλος έχει εισφορά, χαμηλώνει το LP fee (π.χ. 0,04% αντί 0,05%) και κρατά τη διαφορά ως cashback, ώστε η συνολική χρέωση να μένει ίδια. Για μη-μέλη: κανονικό fee, τίποτα άλλο. Μόνο exact-input swaps στο MVP.
+- **PensionHook, afterSwap:** με την εισφορά κάνει αμέσως swap στα pools USDC/mSPY και USDC/mQQQ, με βάση το GlidePath, μέσα στην ίδια συναλλαγή (flash accounting) και με όριο slippage. Αυτό είναι το κεντρικό τεχνικό «wow». Αν η αγορά αποτύχει, η εισφορά μένει σε USDC.
 - **MemberRegistry:** ένα wallet ανά επαληθευμένο άνθρωπο (mock KYC στο demo), έτος-στόχος, ημερομηνία ένταξης και όγκος cashback του τρέχοντος έτους (για το όριο των 50.000 €).
 - **PensionVault:** κρατά τα ETF tokens, βγάζει μερίδια ανά έτος-στόχο (π.χ. «2071») και κρατά χωριστά εισφορές και cashback. Ανάληψη με vesting 20% τον χρόνο στο cashback και ποινή 10% πριν τα 65. Η ποινή και το μη-vested μένουν στο vault.
 - **GlidePath:** απλή συνάρτηση που δίνει το μείγμα-στόχο ανά έτος (π.χ. 90/10 στα 20, 35/65 στα 65).
@@ -183,17 +183,17 @@
 
 ## Αρχιτεκτονική
 
-Contracts στο Unichain Sepolia: Router → PoolManager → SaveHook (before: εισφορά · after: αγορά ETF) ↔ MemberRegistry· SaveHook → PensionVault ← GlidePath· PensionVault ↔ pools με το hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: wallet χρήστη → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
+Contracts στο Ethereum Sepolia: Router → PoolManager → PensionHook (before: εισφορά · after: αγορά ETF) ↔ MemberRegistry· PensionHook → PensionVault ← GlidePath· PensionVault ↔ pools με το hook (EURC/USDC, ETH/USDC, USDC/mSPY, USDC/mQQQ). Off-chain: wallet χρήστη → website (React · Vercel) ← Ponder indexer (Railway) ↔ Postgres.
 
 Η τιμή του swap είναι ίδια για όλους. Για τα μέλη, στο beforeSwap το hook κρατά την εισφορά και, αν υπάρχει εισφορά, κρατά και ένα μικρό μέρος του fee ως cashback. Στο afterSwap αγοράζει με την εισφορά mSPY και mQQQ από τα pools των ETF, μέσα στην ίδια συναλλαγή, και τα καταθέτει στο vault. Το MemberRegistry λέει ποιος είναι επαληθευμένο μέλος και πόσο cashback έχει πάρει φέτος. Το vault κάνει τις αναλήψεις με vesting και ποινή.
 
 ## Tech stack και deploy
 
-Ένα monorepo στο GitHub με τρία κομμάτια (`contracts`, `indexer`, `web`), όλα σε TypeScript και Solidity. Τα contracts πάνε στο Unichain Sepolia, το L2 της ίδιας της Uniswap, με εναλλακτικά το Base Sepolia. Το v4 υπάρχει και στα δύο testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
+Ένα monorepo στο GitHub με τρία κομμάτια (`contracts`, `indexer`, `web`), όλα σε TypeScript και Solidity. Τα contracts πάνε στο Ethereum Sepolia (γνωστό, με τα πιο εύκολα faucets), με εναλλακτικά το Unichain Sepolia. Το v4 υπάρχει και στα δύο testnets ([Uniswap docs](https://developers.uniswap.org/docs/protocols/v4/deployments)).
 
 | Κομμάτι | Τεχνολογίες | Γιατί | Πού το ανεβάζουμε |
 | --- | --- | --- | --- |
-| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | Το στάνταρ για v4 hooks. Fuzz και invariant tests από το κουτί | **Unichain Sepolia** (ή Base Sepolia) |
+| Smart contracts | Solidity, **Foundry**, OpenZeppelin `uniswap-hooks` (BaseHook, custom accounting), Uniswap `v4-template`, HookMiner | Το στάνταρ για v4 hooks. Fuzz και invariant tests από το κουτί | **Ethereum Sepolia** (ή Unichain Sepolia) |
 | Assets στο demo | Mock ERC-20 (mSPY, mQQQ, mEURC) και mock price feeds με το ίδιο interface με το Chainlink | Τα πραγματικά tokenized ETFs ζουν στο mainnet και θέλουν KYC. Στο mainnet υπάρχουν ήδη Chainlink feeds για SPYon και QQQon ([Cointelegraph](https://cointelegraph.com/news/ondo-integrates-chainlink-data-feeds-for-tokenized-stocks-on-ethereum-mainnet)), άρα η μετάβαση θα είναι αλλαγή διεύθυνσης | Εδώ και τα contracts |
 | Indexer | **Ponder** (TypeScript, viem) ή Envio HyperIndex | Το Ponder γράφει τα events σε Postgres και βγάζει API με τύπους ([Ponder](https://github.com/ponder-sh/ponder)). Το Envio συντηρεί το v4 community indexer ([Uniswap docs](https://developers.uniswap.org/docs/community/tooling/v4-community-indexer)) | **Railway** (ή Render) |
 | Βάση | **Postgres** | Τη χρειάζεται το Ponder | Railway ή Neon |
@@ -276,15 +276,15 @@ Contracts στο Unichain Sepolia: Router → PoolManager → SaveHook (before: 
 
 Υπολογίζουμε 4 μέρες με τον ίδιο ρυθμό με το gym booking. Αν οι κανόνες του hackathon ζητούν κώδικα γραμμένο εκεί, το πλάνο είναι η σειρά των βημάτων, όχι οι μέρες.
 
-1. **Μέρα 1, contracts:** SaveHook (εισφορά, αγορά ETF στο afterSwap, cashback), MemberRegistry, PensionVault (με vesting και ποινή), GlidePath, mock tokens και feeds. Πρώτο test: η αγορά ETF μέσα στο swap. Unit και fuzz tests σε Foundry.
-2. **Μέρα 2, testnet:** mining διεύθυνσης hook, deploy στο Unichain Sepolia, τρία pools, ρευστότητα, router με `hookData`. Εδώ είναι οι περισσότερες εκπλήξεις.
+1. **Μέρα 1, contracts:** PensionHook (εισφορά, αγορά ETF στο afterSwap, cashback), MemberRegistry, PensionVault (με vesting και ποινή), GlidePath, mock tokens και feeds. Πρώτο test: η αγορά ETF μέσα στο swap. Unit και fuzz tests σε Foundry.
+2. **Μέρα 2, testnet:** mining διεύθυνσης hook, deploy στο Ethereum Sepolia, τρία pools, ρευστότητα, router με `hookData`. Εδώ είναι οι περισσότερες εκπλήξεις.
 3. **Μέρα 3, indexer και website:** Ponder + Postgres στο Railway, οι πέντε οθόνες σε React, deploy στο Vercel.
 4. **Μέρα 4, demo:** script που γεμίζει το demo, animations, βίντεο plan B, πρόβα παρουσίασης με χρονόμετρο.
 
 ## Ανοιχτές αποφάσεις
 
-- Όνομα project. Ιδέες: Pensionswap, SwapToRetire, Kouba (από τον κουμπαρά), Nest Egg.
-- Chain: Unichain Sepolia (πρόταση) ή Base Sepolia.
+- ~~Όνομα project~~ → αποφασίστηκε: **SwapToRetire**, contract του hook **PensionHook**.
+- ~~Chain~~ → αποφασίστηκε: **Ethereum Sepolia** (το Unichain Sepolia μένει ως επιλογή).
 - Εισφορά από προεπιλογή: 2% στο συνάλλαγμα, 1% στο trading (πρόταση). Ελάχιστη εισφορά για cashback: >0%.
 - Fees: 0,05% στο συνάλλαγμα (0,01% cashback), 0,30% στο crypto (0,10% cashback) (πρόταση).
 - Όριο cashback: 50.000 € όγκου ανά μέλος τον χρόνο (πρόταση).
