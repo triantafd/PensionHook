@@ -59,14 +59,14 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 3 — Testnet
 
-> Scripts ready and tested end to end on a local Anvil chain: `contracts/script/DeploySwapToRetire.s.sol` (mines the hook address, deploys, wires, creates and seeds the pools, writes `deployments/<chainId>.json`) and `contracts/script/SmokeSwap.s.sol` (signed swap through the router, quote = execution). To run on Unichain Sepolia you need the testnet wallet in `.env`; steps in `contracts/README.md`. Tick the boxes after the run.
+> Live on Unichain Sepolia (1301) since 30 Nov 2026: addresses in `contracts/deployments/1301.json`. Smoke swap: 2,500 mEURC → quote = execution (2,637.70 mUSDC), $53.66 into Fund 2071 in the same transaction.
 
 - [x] Mine hook address (HookMiner)
 - [x] Deploy hook, registry, vault, glide path, mocks to Unichain Sepolia
 - [x] Pools with the hook: EURC/USDC (0.05%), ETH/USDC (0.30%, mETH on testnet); ETF pools USDC/mSPY, USDC/mQQQ
 - [x] Seed liquidity
 - [x] Router that passes `hookData` (v4 `PoolSwapTest`, deployed by the script) + V4 Quoter
-- [x] Verify contracts on the explorer
+- [ ] Verify contracts on the explorer (first try failed: `--resume` needs `--private-key`; command fixed in `contracts/README.md`)
 
 ## Phase 4 — Indexer and website
 

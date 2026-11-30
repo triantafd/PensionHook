@@ -8,6 +8,30 @@ forge test                                   # 73 tests: unit, fuzz, invariant
 forge snapshot --match-contract GasTest      # refresh .gas-snapshot
 ```
 
+## Live on Unichain Sepolia (chain 1301)
+
+Deployed 30 Nov 2026. All addresses and pool keys: [`deployments/1301.json`](deployments/1301.json).
+
+| Contract | Address |
+| --- | --- |
+| PensionHook | [`0x0c035aD60794B8788b55c32B92712319Efa0b0C8`](https://sepolia.uniscan.xyz/address/0x0c035aD60794B8788b55c32B92712319Efa0b0C8) |
+| PensionVault | [`0x55D8090c8485c66b75aD5f77851D231FC06DdF52`](https://sepolia.uniscan.xyz/address/0x55D8090c8485c66b75aD5f77851D231FC06DdF52) |
+| MemberRegistry | [`0x68a4c1a2d6a05b6739363DBc2D55DC8dC43916c8`](https://sepolia.uniscan.xyz/address/0x68a4c1a2d6a05b6739363DBc2D55DC8dC43916c8) |
+| GlidePath | [`0xD7AB043b60f767a126C475240a9284a33Fe390e3`](https://sepolia.uniscan.xyz/address/0xD7AB043b60f767a126C475240a9284a33Fe390e3) |
+| DemoClock | [`0x05F4cF1b2a81319C4A6C0b65b392b61F570CA4b3`](https://sepolia.uniscan.xyz/address/0x05F4cF1b2a81319C4A6C0b65b392b61F570CA4b3) |
+| Router (PoolSwapTest) | [`0xf65d02c976da6Ff930f4071d692607Bb5C3E02F5`](https://sepolia.uniscan.xyz/address/0xf65d02c976da6Ff930f4071d692607Bb5C3E02F5) |
+| V4Quoter | [`0x321f010465513AE7590e07b8C8Efd0A5C539D944`](https://sepolia.uniscan.xyz/address/0x321f010465513AE7590e07b8C8Efd0A5C539D944) |
+| PoolManager (Uniswap) | [`0x00B036B58a818B1BC34d502D3fE730Db729e62AC`](https://sepolia.uniscan.xyz/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC) |
+| mUSDC | [`0xE2AA4350F26cF4e1F195337374E51321Bea5735a`](https://sepolia.uniscan.xyz/address/0xE2AA4350F26cF4e1F195337374E51321Bea5735a) |
+| mEURC | [`0xd9FF2F15CE4f5038489606A4866BE94b22A70B4e`](https://sepolia.uniscan.xyz/address/0xd9FF2F15CE4f5038489606A4866BE94b22A70B4e) |
+| mSPY | [`0x4D76012e6BfF3302b3aDdb75C3ECABf585096fb1`](https://sepolia.uniscan.xyz/address/0x4D76012e6BfF3302b3aDdb75C3ECABf585096fb1) |
+| mQQQ | [`0xc34d3c76C77D919845b0F338bEA53C76c70acf91`](https://sepolia.uniscan.xyz/address/0xc34d3c76C77D919845b0F338bEA53C76c70acf91) |
+| mETH | [`0xcDc9E735d318d565917A451886987DAd36e9710D`](https://sepolia.uniscan.xyz/address/0xcDc9E735d318d565917A451886987DAd36e9710D) |
+
+Smoke test on the live chain (`SmokeSwap.s.sol`): 2,500 mEURC → mUSDC with a signed Save intent. Quoter said 2,637.70
+mUSDC, the swap paid exactly 2,637.70 mUSDC, and $53.66 went into Fund 2071 as mSPY / mQQQ / mUSDC in the same
+transaction (768,576 gas). Full deploy: 20.1M gas.
+
 ## Deploy to Unichain Sepolia
 
 Why not Ethereum Sepolia: since 6 Oct 2026 Sepolia runs the Glamsterdam fork, whose EIP-8037 reprices state creation.
@@ -29,10 +53,12 @@ forge script script/SmokeSwap.s.sol --rpc-url unichain_sepolia --broadcast --slo
 ```
 
 `--slow` sends one transaction at a time and stops at the first failure. If a run stops halfway, re-run with
-`--resume`. Verify afterwards on Blockscout (no key needed):
+`--resume`. Verify afterwards on Blockscout (no API key needed; `--resume` sends nothing new, but forge still wants the
+signer, hence `--private-key`):
 
 ```bash
-forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --resume --verify \
+forge script script/DeploySwapToRetire.s.sol --rpc-url unichain_sepolia --resume --broadcast \
+  --private-key $PRIVATE_KEY --verify \
   --verifier blockscout --verifier-url https://unichain-sepolia.blockscout.com/api/
 ```
 
