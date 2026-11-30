@@ -1,0 +1,26 @@
+# Secrets: never commit keys. Only .env.example is tracked.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+keystore/
+contracts/broadcast/*/11155111/*-latest.json.bak
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+contracts/broadcast/**/dry-run/
+
+# Node
+node_modules/
+dist/
+.ponder/
+generated/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

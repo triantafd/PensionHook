@@ -20,10 +20,10 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 1 — Setup
 
-- [ ] Monorepo: `contracts/` (Foundry), `indexer/` (Ponder), `web/` (React + TS + Vite)
-- [ ] Foundry project from Uniswap `v4-template`, OpenZeppelin `uniswap-hooks` installed
-- [ ] `.env.example`, `.gitignore` for keys — a new testnet-only deployer wallet, never a real one
-- [ ] GitHub Actions: `forge test` + web build on every push
+- [x] Monorepo: `contracts/` (Foundry), `indexer/` (Ponder), `web/` (React + TS + Vite)
+- [x] Foundry project from Uniswap `v4-template`, OpenZeppelin `uniswap-hooks` installed
+- [x] `.env.example`, `.gitignore` for keys — a new testnet-only deployer wallet, never a real one
+- [ ] GitHub Actions: `forge test` + web build on every push (workflow ready in `ci/github-actions-ci.yml`; move it to `.github/workflows/ci.yml` from your own account, the bot token cannot push workflows)
 
 ## Phase 2 — Contracts
 

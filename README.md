@@ -8,6 +8,9 @@
 
 | Path | What it is |
 | --- | --- |
+| [`contracts/`](contracts/) | Foundry project: hook, vault, registry, glide path, mocks, tests, deploy scripts |
+| [`indexer/`](indexer/) | Ponder indexer (filled in Phase 4) |
+| [`web/`](web/) | React + TypeScript + Vite website (filled in Phase 4) |
 | [`ROADMAP.md`](ROADMAP.md) | Checklist of everything to build, by phase, linked to the requirements |
 | [`docs/PensionHook.en.md`](docs/PensionHook.en.md) | Analysis, user stories, features, requirements, architecture, tech stack, demo script, risks (English) |
 | [`docs/PensionHook.el.md`](docs/PensionHook.el.md) | The same document in Greek |
@@ -30,3 +33,14 @@ Maria, 20, exchanges €2,500 into dollars for a trip. Her 2% contribution (€5
 ## Planned stack
 
 Solidity + Foundry, OpenZeppelin `uniswap-hooks`, Ethereum Sepolia · Ponder + Postgres on Railway · React + TypeScript + Vite, wagmi + viem, RainbowKit on Vercel · GitHub Actions CI.
+
+## Getting started
+
+```bash
+git clone --recursive https://github.com/triantafd/PensionHook.git
+cd PensionHook/contracts && forge test        # contracts
+cd ../web && npm ci && npm run build           # website
+cd ../indexer && npm ci && npx tsc --noEmit    # indexer
+```
+
+Keys: copy `.env.example` to `.env` and use a **new wallet made only for Sepolia** (`cast wallet new`). `.env` is git-ignored; never commit a key.
