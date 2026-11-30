@@ -20,6 +20,7 @@ import {PensionHook} from "../../src/PensionHook.sol";
 import {PensionVault} from "../../src/PensionVault.sol";
 import {GlidePath} from "../../src/GlidePath.sol";
 import {DemoClock} from "../../src/DemoClock.sol";
+import {MemberRegistry} from "../../src/MemberRegistry.sol";
 import {MockToken} from "../../src/mocks/MockToken.sol";
 import {MockPriceFeed} from "../../src/mocks/MockPriceFeed.sol";
 
@@ -49,6 +50,7 @@ abstract contract Fixture is Test, Deployers {
     GlidePath internal glide;
     PensionVault internal vault;
     PensionHook internal hook;
+    MemberRegistry internal registry;
 
     PoolKey internal eurPool; // EURC/USDC, hooked, dynamic fee (base 0.05%)
     PoolKey internal ethPool; // ETH/USDC, hooked, dynamic fee (base 0.30%)
@@ -98,6 +100,9 @@ abstract contract Fixture is Test, Deployers {
         );
         hook = PensionHook(hookAddr);
         vault.setHook(hookAddr);
+        registry = new MemberRegistry(clock, address(this));
+        registry.setHook(hookAddr);
+        hook.setRegistry(registry); // nobody is verified by default
 
         // Liquidity provider = this contract
         _mintAndApprove(address(this), 1e40);

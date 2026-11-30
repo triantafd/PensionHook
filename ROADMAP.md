@@ -46,9 +46,9 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Demo clock (“+5 years”), testnet only
 
 **Cashback (priority 3)**
-- [ ] MemberRegistry: one verified wallet per person (mock KYC), target year, join date, yearly cashback volume
-- [ ] Dynamic fee override: members with a contribution pay LP 0.04% / 0.20% and the difference goes to the vault (FR5)
-- [ ] Cashback only for verified members with a contribution, capped at €50k volume/year (FR6)
+- [x] MemberRegistry: one verified wallet per person (mock KYC), target year, join date, yearly cashback volume
+- [x] Dynamic fee override: members with a contribution pay LP 0.04% / 0.20% and the difference goes to the vault (FR5)
+- [x] Cashback only for verified members with a contribution, capped at €50k volume/year (FR6)
 
 **Quality**
 - [ ] Events: Contributed, EtfBought, Cashback, Withdrawn (FR10)

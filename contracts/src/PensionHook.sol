@@ -249,26 +249,8 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
         (bool ok, SaveIntent memory s) = _validIntent(hookData);
         if (!ok) return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
 
-        Currency input = params.zeroForOne ? key.currency0 : key.currency1;
-        if (!vault.isAsset(input)) {
-            emit SaveSkipped(s.user, SKIP_UNSUPPORTED_ASSET);
-            return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
-        }
-
-        nonceUsed[s.user][s.nonce] = true;
-
-        uint256 amountIn = uint256(-params.amountSpecified);
-        uint256 bps = s.contributionBps == USE_DEFAULT ? cfg.defaultContributionBps : s.contributionBps;
-        uint256 contribution = amountIn * bps / BPS;
-        (uint256 cashback, uint24 lpFee) = _cashback(s.user, input, amountIn, contribution, cfg);
-
-        uint256 taken = contribution + cashback;
+        (uint256 taken, uint24 lpFee) = _save(key, params, s, cfg);
         if (taken == 0) return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
-
-        _tstore(T_USER, uint256(uint160(s.user)));
-        _tstore(T_VINTAGE, s.vintage);
-        _tstore(T_CONTRIBUTION, contribution);
-        _tstore(T_CASHBACK, cashback);
 
         // Positive specified delta: the hook takes `taken` of the input; the swapper still pays the full
         // amountIn and the pool swaps amountIn - taken at the normal price.
@@ -277,6 +259,34 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
             toBeforeSwapDelta(int128(int256(taken)), 0),
             lpFee | LPFeeLibrary.OVERRIDE_FEE_FLAG
         );
+    }
+
+    /// @dev Computes contribution + cashback for a valid intent and hands them to afterSwap.
+    function _save(PoolKey calldata key, SwapParams calldata params, SaveIntent memory s, PoolConfig memory cfg)
+        internal
+        returns (uint256 taken, uint24 lpFee)
+    {
+        lpFee = cfg.baseFee;
+        Currency input = params.zeroForOne ? key.currency0 : key.currency1;
+        if (!vault.isAsset(input)) {
+            emit SaveSkipped(s.user, SKIP_UNSUPPORTED_ASSET);
+            return (0, lpFee);
+        }
+        nonceUsed[s.user][s.nonce] = true;
+
+        uint256 amountIn = uint256(-params.amountSpecified);
+        uint256 bps = s.contributionBps == USE_DEFAULT ? cfg.defaultContributionBps : s.contributionBps;
+        uint256 contribution = amountIn * bps / BPS;
+        uint256 cashback;
+        (cashback, lpFee) = _cashback(s.user, input, amountIn, contribution, cfg);
+        if (cashback != 0) emit Cashback(s.user, key.toId(), input, cashback, lpFee);
+
+        taken = contribution + cashback;
+        if (taken == 0) return (0, cfg.baseFee);
+        _tstore(T_USER, uint256(uint160(s.user)));
+        _tstore(T_VINTAGE, s.vintage);
+        _tstore(T_CONTRIBUTION, contribution);
+        _tstore(T_CASHBACK, cashback);
     }
 
     /// @dev Decodes and checks hookData without ever reverting.
@@ -304,13 +314,31 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
         return (true, s);
     }
 
-    /// @dev Cashback is added in a later step (MemberRegistry). For now: none, base fee.
-    function _cashback(address, Currency, uint256, uint256, PoolConfig memory cfg)
+    /// @dev Cashback (FR5, FR6): for verified members with a contribution, the LP fee drops from
+    /// baseFee to memberFee on the volume still under the member's yearly cap, and the hook takes the
+    /// difference for the member's pension. The total charge stays the same. Never reverts.
+    function _cashback(address user, Currency input, uint256 amountIn, uint256 contribution, PoolConfig memory cfg)
         internal
-        virtual
         returns (uint256 cashback, uint24 lpFee)
     {
-        return (0, cfg.baseFee);
+        lpFee = cfg.baseFee;
+        if (contribution == 0 || address(registry) == address(0) || cfg.memberFee >= cfg.baseFee) return (0, lpFee);
+
+        uint256 volumeUsd = vault.valueOf(input, amountIn); // input is a listed vault asset
+        if (volumeUsd == 0) return (0, lpFee);
+        uint256 eligibleUsd;
+        try registry.consumeCashbackVolume(user, volumeUsd) returns (uint256 e) {
+            eligibleUsd = Math.min(e, volumeUsd);
+        } catch {
+            return (0, lpFee);
+        }
+        if (eligibleUsd == 0) return (0, lpFee);
+
+        uint256 eligibleIn = amountIn.mulDiv(eligibleUsd, volumeUsd);
+        uint256 diff = cfg.baseFee - cfg.memberFee;
+        cashback = eligibleIn * diff / FEE_DENOMINATOR;
+        // Discount only on the eligible part; rounding favours the LPs.
+        lpFee = cfg.baseFee - uint24(diff * eligibleIn / amountIn);
     }
 
     // ---------------------------------------------------------------- afterSwap
@@ -334,7 +362,6 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
         Currency input = params.zeroForOne ? key.currency0 : key.currency1;
         PoolId id = key.toId();
         emit Contributed(user, vintage, id, input, contribution);
-        if (cashback != 0) emit Cashback(user, id, input, cashback, 0);
 
         _invest(key, input, user, vintage, contribution, cashback);
         return (this.afterSwap.selector, 0);
