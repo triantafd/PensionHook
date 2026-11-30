@@ -4,6 +4,7 @@
 [submodule "contracts/lib/uniswap-hooks"]
 	path = contracts/lib/uniswap-hooks
 	url = https://github.com/OpenZeppelin/uniswap-hooks
+	ignore = dirty
 [submodule "contracts/lib/hookmate"]
 	path = contracts/lib/hookmate
 	url = https://github.com/akshatmittal/hookmate
