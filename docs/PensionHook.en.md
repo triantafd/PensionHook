@@ -206,31 +206,33 @@ The idea is that everything is free or nearly free for the hackathon. The deploy
 
 ## The demo website
 
-Five screens, one for each step of the story. The most important is the swap screen: that’s where the judges see “+€50 contribution → S&P 500 and Nasdaq” happen live.
+Five screens, one for each step of the story. The most important is the swap screen: that’s where the judges see “+€50 contribution → S&P 500 and Nasdaq” happen live. Mockups and user stories for every screen: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ).
 
 | Screen | What it shows | The “wow” |
 | --- | --- | --- |
-| 1. Home | The message “Every swap builds your pension”, total savings, members and cashback given out | A counter that goes up live with every swap |
-| 2. Onboarding | Connect wallet, verification (mock KYC), choose retirement year. The contribution is already on (2% / 1%) and only changes explicitly | The glide path is drawn as soon as you pick a year |
-| 3. Swap | A classic swap (EURC→USDC, ETH→USDC) with lines “+€50 contribution → mSPY, mQQQ” and “+€0.25 cashback” and the final amount | After the swap, the amounts “fly” into the piggy bank with an animation |
-| 4. My pension | Balance, where it came from (cashback / contributions / returns), how much has vested, mix, withdrawal with penalty preview, pension estimate with sliders | A “swaps per year” slider changes the curve to 65 live |
-| 5. The fund | Mix per target year, cashback paid out, LP fees from members and from bots, explorer links | Transparency: every number can be verified on-chain |
+| 1. Home | “Every swap builds your pension”, an example swap card, four cards (you swap → 2% is saved → invested → years later), latest saving swaps and totals (saved, members, cashback) | The four cards tell the whole idea in five seconds |
+| 2. Onboarding | Connect → choose your year (“When do you want to use this money?”, with a live “What 2071 means” box) → verify & join (mock KYC, or skip without cashback) | The glide path is drawn as soon as you pick a year |
+| 3. Swap | A normal swap (€ ↔ $, ETH ↔ $) with one big card “+€50.25 into Fund 2071 → S&P 500 · Nasdaq”, the line “a bank keeps ~2%; here it goes to your pension” and the badge “Same rate as a normal swap”. Review (all numbers) → Confirm → success card | The success card ticks “saved, cashback, S&P 500 bought, Nasdaq bought” from one transaction |
+| 4. My pension | One big balance (saved · cashback · returns), the estimate at 65 with sliders, what you own in € and %, cashback unlock, activity. Withdraw opens a preview panel | “Demo: +5 years”: the balance grows and the cashback becomes 100% yours |
+| 5. The fund | Totals, funds by retirement year (“your fund” marked), who pays LP fees (members vs bots), verified contracts | Transparency: every number can be verified on-chain |
 
-The pension estimate always shows “hypothetical return X%, not a guarantee”, so it never promises what it can’t deliver.
+The pension estimate always shows “10% is the S&P 500 historical average, not a guarantee”, with 6% and 4% presets, so it never promises what it can’t deliver.
 
 ## Demo script
 
-Three to three and a half minutes, two wallets (A: Maria, member · B: bot, non-member) and one message repeated at the end.
+About three and a half minutes, on the live site, two wallets (A: Maria, a fresh wallet so onboarding happens live · B: bot, non-member) plus a ready member wallet with history as a fallback. One message repeated at the end.
 
-1. **Opening (20″):** “US debt has passed $40 trillion. We all know we should save for retirement. Almost nobody does.”
-2. **Onboarding (20″):** Maria, 20, gets verified, picks “Fund 2071” and sees the 2% contribution already on. The glide path is drawn.
-3. **The trip (40″):** she exchanges €2,500 into dollars. We see “+€50 contribution, +€0.25 cashback” next to “a bank would have taken ~€50”. She signs. The explorer shows that mSPY and mQQQ were bought in the same transaction.
-4. **The bot (30″):** wallet B, not a member, makes a big swap. On the ETH/USDC pool it pays the same 0.30% and all of it goes to LPs. “Traders get a pension, LPs get customers.”
-5. **Her pension (30″):** dashboard with a 90/10 mix and an estimate at 65. We move the “swaps per year” slider and the curve changes.
-6. **Withdrawal (30″):** we press “+5 years” on the demo clock and the cashback becomes 100% vested. The preview shows the 10% penalty and that it stays with the other members.
+1. **Opening, Home (20″):** “US debt has passed $40 trillion. We all know we should save for retirement. Almost nobody does. Banks keep ~2% when you change money. We give it to your pension.”
+2. **Onboarding (30″):** Maria, 20, connects, picks 2071 (“What 2071 means” updates live), verifies and joins. The 2% contribution is already on.
+3. **The trip, Swap (50″):** she changes €2,500 into dollars. One card: “+€50.25 into Fund 2071 → S&P 500 and Nasdaq”, “Same rate as a normal swap”. Review → Confirm. The success card ticks the ETF purchases, and Uniscan shows mSPY and mQQQ bought in the same transaction.
+4. **The bot, The fund (30″):** wallet B, not a member, makes a big swap on ETH/USDC and pays the full 0.30% to LPs. On The fund we show “who pays the fees” and the verified contracts. “Traders get a pension, LPs get customers.”
+5. **Her pension (30″):** €50.44 and “at 65 you could have ~€153,700”. We move the “swaps per year” slider and the curve changes. Then **Demo: +5 years**: the balance grows and the cashback becomes 100% hers.
+6. **Withdrawal (20″):** Withdraw… opens the preview only (we don’t execute it, so the demo can be replayed): the 10% penalty and that it stays with the other members of Fund 2071.
 7. **Closing (20″):** “Nothing changed in Maria’s life. She made swaps, and what she would have paid the bank went into her pension. Every swap builds your pension.”
 
-**Plan B:** a pre-recorded video of the demo and the same script on a local Anvil, in case the testnet or the conference WiFi goes down.
+**If asked “are these real ETFs?”:** mock tokens with Chainlink-style feeds on testnet; on mainnet, tokenized ETFs and real oracles (see Risks and limitations).
+
+**Plan B:** a pre-recorded video of the demo and the same script on a local Anvil, in case the testnet or the conference WiFi goes down. A reset script restores the demo state between runs.
 
 ## What already exists
 

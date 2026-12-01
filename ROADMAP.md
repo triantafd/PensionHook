@@ -70,7 +70,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 4 — Indexer and website
 
-- [ ] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above). Mockups + user stories: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ); decisions below; demo presentation still to discuss
+- [x] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above). Mockups + user stories: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ); decisions below; demo script in `docs/PensionHook.en.md`
 
 - [ ] Ponder indexer on hook + vault events, Postgres, deployed on Railway
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
