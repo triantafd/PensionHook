@@ -233,6 +233,10 @@ export function Pension() {
                 {advancing ? "Moving time… (~15 s)" : "Demo: +5 years"}
               </button>
             </div>
+            <p className="m-0 text-[12px] leading-snug text-dim">
+              Demo: +5 years moves the clock and raises S&amp;P 500 / Nasdaq prices 10% a year. New savings still come only from your
+              swaps.
+            </p>
             {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
           </section>
 

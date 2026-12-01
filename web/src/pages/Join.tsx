@@ -23,6 +23,7 @@ export function Join() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const [wantVerify, setWantVerify] = useState(false);
 
   const wrongChain = isConnected && chainId !== chain.id;
   const minYear = glide.thisYear;
@@ -30,17 +31,19 @@ export function Join() {
   const pick = (y: number) => setYear(clampYear(y));
 
   // Already in a fund (position in the vault, or a verified member): nothing to choose.
-  const alreadyIn = isConnected && !fund.isLoading && (fund.source === "vault" || fund.isMember) && !done;
+  const alreadyIn = isConnected && !fund.isLoading && (fund.source === "vault" || fund.isMember) && !done && !wantVerify;
 
   async function verify() {
     if (!address) return;
     setBusy(true);
     setError(null);
     try {
-      const r = await demoApi.verify(address, year);
+      const y = fund.source === "vault" ? fund.vintage : year;
+      const r = await demoApi.verify(address, y);
       storeYear(year);
       await fund.refetch();
       setDone({ verified: true, hash: r.hash });
+      setWantVerify(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -55,6 +58,7 @@ export function Join() {
 
   const shownYear = fund.source === "vault" ? fund.vintage : done ? year : fund.vintage;
   const currentStep = !isConnected || wrongChain ? 1 : done || alreadyIn ? 4 : step;
+  const verified = !!done?.verified || fund.isMember;
 
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-10 sm:px-5 md:px-8 md:pt-14">
@@ -62,7 +66,7 @@ export function Join() {
         <span className="font-mono text-xs uppercase tracking-[2px] text-pink">Join in a minute</span>
         <h1 className="m-0 font-display text-4xl font-black tracking-[-1px] text-bright md:text-[52px]">Open your pension</h1>
         <p className="m-0 text-muted">Three steps, about a minute.</p>
-        <Stepper current={currentStep} />
+        <Stepper current={currentStep} verified={verified} />
       </header>
 
       {currentStep === 1 && (
@@ -165,9 +169,13 @@ export function Join() {
             {busy ? "Verifying… (~5 seconds)" : `Verify & join Fund ${year}`}
           </button>
           <div className="flex flex-wrap justify-between gap-3 text-sm">
-            <button type="button" onClick={() => setStep(2)} className="text-muted hover:text-bright">
-              ← Change year
-            </button>
+            {fund.source === "vault" ? (
+              <span className="text-dim">Your savings are in Fund {fund.vintage}</span>
+            ) : (
+              <button type="button" onClick={() => setStep(2)} className="text-muted hover:text-bright">
+                ← Change year
+              </button>
+            )}
             <button type="button" onClick={skip} className="text-muted hover:text-bright">
               Skip: save without cashback
             </button>
@@ -186,7 +194,16 @@ export function Join() {
             ) : (
               <li className="text-muted">
                 · Cashback off (not verified).{" "}
-                <button type="button" className="text-pink" onClick={() => { setDone(null); setStep(3); }}>
+                <button
+                  type="button"
+                  className="text-pink"
+                  onClick={() => {
+                    setDone(null);
+                    setWantVerify(true);
+                    if (fund.source === "vault") setYear(fund.vintage);
+                    setStep(3);
+                  }}
+                >
                   Verify now
                 </button>
               </li>
@@ -200,7 +217,7 @@ export function Join() {
           )}
           <div className="mt-2 flex flex-col gap-3 sm:flex-row">
             <Link to="/swap" className="pill flex-1 bg-pink py-3.5 text-center font-semibold text-ink no-underline hover:text-ink">
-              Make your first saving swap
+              {fund.vintages.length > 0 ? "Make a saving swap" : "Make your first saving swap"}
             </Link>
             <Link to="/pension" className="pill flex-1 border border-white/20 py-3.5 text-center font-semibold text-bright no-underline hover:text-bright">
               See my pension
@@ -217,13 +234,13 @@ export function Join() {
 
 // ---------------------------------------------------------------- pieces
 
-function Stepper({ current }: { current: number }) {
+function Stepper({ current, verified }: { current: number; verified: boolean }) {
   const steps = ["Connect", "Choose your year", "Verify & join"];
   return (
     <ol className="m-0 mt-2 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-sm">
       {steps.map((s, i) => {
         const n = i + 1;
-        const state = current > n ? "done" : current === n ? "now" : "next";
+        const state = n === 3 && current > 3 && !verified ? "next" : current > n ? "done" : current === n ? "now" : "next";
         return (
           <li key={s} className={`flex items-center gap-2 ${state === "next" ? "text-dim" : "text-bright"}`}>
             <span
