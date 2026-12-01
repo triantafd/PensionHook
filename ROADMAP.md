@@ -75,7 +75,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] Ponder indexer on hook, vault, registry, clock and the hooked pools' swaps + REST API (`/totals`, `/latest`, `/me`, `/funds`, `/lp`), tested end to end on Anvil (see `indexer/README.md`)
 - [x] Indexer deployed on Railway with Postgres (`PONDER_START_BLOCK` = 69201955): https://pensionhook-production.up.railway.app (`/totals`, `/latest`, `/me/:address`, `/funds`, `/lp`)
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
-- [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
+- [x] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [x] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
 - [ ] What-if simulator: pick contribution %, swap volume, any number of years / retirement age and return → projected pension (works without a wallet, great for the demo)
 - [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
@@ -92,6 +92,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] **Realign the hooked pools to the oracle price before each demo run** (done: `/api/realign`, called by the Swap screen on load and after each swap; tested on Anvil: 106 bps drift → 0, next saving buys both ETFs) (swap back mUSDC → mEURC / mETH) and add liquidity to the mEURC/mUSDC pool. Found while testing the indexer: two €2,500 swaps in the same direction move the pool >1% from the feed, so the hook's conversion hits its 1% slippage guard and the saving is kept in cash (`ConversionFailed`, works as designed) instead of buying S&P 500 / Nasdaq. Part of the seed / reset script and the demo API
 - [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member) **plus 2–3 more members in Fund 2071**, so the early-withdrawal penalty visibly stays with someone; optional: a Fund 2030 member who withdraws after "+5 years" with no penalty; a reset so the demo can be replayed
 - [ ] "Fly into the piggy bank" animation after a saving swap (polish, after the success card works)
+- [ ] Mobile polish below ~335px (small layout bugs left; 360px+ is checked on every screen)
 - [ ] Rehearse the 7-step demo script (3–3.5 min)
 - [ ] Plan B: recorded video + same script on local Anvil
 - [ ] Fill placeholders in the pitch deck (team name, members, repo, demo URL)
