@@ -52,7 +52,7 @@ function LiveRow() {
   const saved = t ? (BigInt(t.contributedUsd) + BigInt(t.cashbackUsd)).toString() : null;
 
   return (
-    <section className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
+    <section className="grid grid-cols-1 gap-6 md:grid-cols-[1.2fr_1fr]">
       <div className="card p-6">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5">
@@ -108,7 +108,7 @@ const steps = [
 export function Home() {
   return (
     <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-5 pb-20 pt-12 md:px-8 md:pt-16">
-      <section className="grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
+      <section className="grid grid-cols-1 items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-6">
           <span className="font-mono text-xs uppercase tracking-[2px] text-pink">A Uniswap v4 hook · testnet</span>
           <h1 className="m-0 font-display text-5xl font-black leading-[1.02] tracking-[-1.5px] text-bright md:text-[68px]">
@@ -154,7 +154,7 @@ export function Home() {
         </ol>
       </section>
 
-      <section className="grid items-center gap-8 md:grid-cols-2">
+      <section className="grid grid-cols-1 items-center gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <h2 className="m-0 font-display text-3xl font-extrabold text-bright">What the bank keeps, you keep.</h2>
           <p className="m-0 text-base leading-relaxed text-muted">

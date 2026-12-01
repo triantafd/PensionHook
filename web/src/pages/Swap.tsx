@@ -305,8 +305,8 @@ export function Swap() {
 
   // -------------------------------------------------------------- view
   return (
-    <div className="mx-auto grid max-w-[1200px] items-start gap-8 px-5 pb-20 pt-10 md:grid-cols-2 md:px-8 md:pt-12">
-      <section aria-label="Swap" className="card flex flex-col gap-3 rounded-[28px] p-5 md:p-6">
+    <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-5 pb-20 pt-10 md:grid-cols-2 md:px-8 md:pt-12">
+      <section aria-label="Swap" className="card flex min-w-0 flex-col gap-3 rounded-[28px] p-5 md:p-6">
         <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-[14px] bg-white/5 p-1">
           {pairs.map((p) => (
             <button
@@ -432,7 +432,7 @@ export function Swap() {
         </button>
       </section>
 
-      <section className="flex flex-col gap-5">
+      <section className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-col gap-5 rounded-[28px] border border-pink/35 bg-[linear-gradient(160deg,rgba(255,79,160,.14),rgba(255,255,255,.03)_60%)] p-7 md:p-8">
           <div className="flex flex-col gap-1.5">
             <span className="font-mono text-xs uppercase tracking-[2px] text-muted">Into your pension</span>
