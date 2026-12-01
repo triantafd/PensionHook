@@ -100,6 +100,25 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Cut the pitch deck to the allowed talk time
 - [ ] Timed rehearsal of the full pitch
 
+## Hackathon: ETHGlobal Agentic Markets (online, 3–10 Dec 2026), Continuity Track
+
+Target: Uniswap Foundation "Build with Uniswap" ($2,000, Continuity Track only). Everything up to the `pre-hackathon` tag is pre-existing work; new features are built 3–10 Dec only.
+
+Before 3 Dec (no new features):
+- [ ] Register, choose the Continuity Track, read the Continuity and submission rules (video length, deadline and timezone)
+- [x] Scan git history for secrets before going public (clean: only pool ids and Anvil's public default key)
+- [ ] Make the repo public
+- [ ] Decide the hackathon feature(s) (agent angle for "Agentic Markets")
+- [ ] Tag `pre-hackathon` on the last commit before 3 Dec; README section "Built before / built during the hackathon"
+
+3–10 Dec:
+- [ ] Build the new feature(s), small regular commits
+- [ ] `FEEDBACK.md` (Uniswap developer feedback) + submit https://developers.uniswap.org/hackathon-feedback with its link
+- [ ] README points to the hook's contracts and lines (beforeSwap, afterSwap, nested swaps, vault)
+- [ ] Demo video (Maria: join → saving swap → my pension → jump to her year → withdraw with no penalty), 2–3 slides at start and end
+- [ ] ETHGlobal project page: description, how it's made, live site + repo links, select the Uniswap prize
+- [ ] `demo.ts all` before recording; `demo.ts reset` between takes
+
 ## After the hackathon
 
 - [ ] Empty fund edge case: when every member of a fund has left, its leftovers (penalties, unvested cashback) go to the next depositor. Fix with a small locked share per fund (classic vault "dead shares") or by moving leftovers to the neighbouring funds
