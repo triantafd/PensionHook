@@ -1,0 +1,147 @@
+/**
+ * Demo admin actions (testnet only). Used by the /api functions on Vercel and by tests against Anvil.
+ * The admin key comes from DEMO_ADMIN_PRIVATE_KEY (Vercel env, never in the repo or the browser).
+ */
+import {
+  createPublicClient,
+  createWalletClient,
+  encodeAbiParameters,
+  http,
+  keccak256,
+  maxUint256,
+  type Address,
+  type Chain,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+import { demoClockAbi } from "../src/abis/demoClockAbi";
+import { memberRegistryAbi } from "../src/abis/memberRegistryAbi";
+import { mockTokenAbi } from "../src/abis/mockTokenAbi";
+import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi";
+import { priceFeedAbi } from "../src/abis/priceFeedAbi";
+
+type PoolJson = { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address; poolId: Hex };
+export type Deployment = Record<string, Address> & {
+  poolEURC_USDC: PoolJson;
+  poolETH_USDC: PoolJson;
+  poolUSDC_SPY: PoolJson;
+  poolUSDC_QQQ: PoolJson;
+};
+
+const extsloadAbi = [
+  { type: "function", name: "extsload", stateMutability: "view", inputs: [{ name: "slot", type: "bytes32" }], outputs: [{ type: "bytes32" }] },
+] as const;
+
+const MIN_SQRT_PRICE = 4295128739n;
+const MAX_SQRT_PRICE = 1461446703485210103287273052203988822378723970342n;
+const YEAR = 365n * 24n * 3600n;
+
+function isqrt(n: bigint): bigint {
+  if (n < 2n) return n;
+  let x = n;
+  let y = (x + 1n) >> 1n;
+  while (y < x) {
+    x = y;
+    y = (x + n / x) >> 1n;
+  }
+  return x;
+}
+
+export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey: Hex) {
+  const account = privateKeyToAccount(privateKey);
+  const pc = createPublicClient({ chain, transport: http(rpcUrl) });
+  const wc = createWalletClient({ account, chain, transport: http(rpcUrl) });
+  const lower = (a: string) => a.toLowerCase();
+  const feedOf: Record<string, Address> = {
+    [lower(d.mEURC)]: d.feedEURC,
+    [lower(d.mUSDC)]: d.feedUSDC,
+    [lower(d.mETH)]: d.feedETH,
+    [lower(d.mSPY)]: d.feedSPY,
+    [lower(d.mQQQ)]: d.feedQQQ,
+  };
+
+  async function send(tx: Parameters<typeof wc.writeContract>[0]) {
+    const hash = await wc.writeContract(tx);
+    const r = await pc.waitForTransactionReceipt({ hash });
+    if (r.status !== "success") throw new Error(`tx reverted: ${hash}`);
+    return hash;
+  }
+
+  const price = async (token: Address) =>
+    (await pc.readContract({ abi: priceFeedAbi, address: feedOf[lower(token)]!, functionName: "latestRoundData" }))[1];
+  const decimals = async (token: Address) =>
+    BigInt(await pc.readContract({ abi: mockTokenAbi, address: token, functionName: "decimals" }));
+
+  async function sqrtPriceOf(pool: PoolJson): Promise<bigint> {
+    const slot = keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }], [pool.poolId, 6n]));
+    const word = await pc.readContract({ abi: extsloadAbi, address: d.poolManager, functionName: "extsload", args: [slot] });
+    return BigInt(word) & ((1n << 160n) - 1n);
+  }
+
+  /** Swaps the pool back to the feed price (price limit = feed price). Skips if within `minBps`. */
+  async function realign(pool: PoolJson, minBps = 30n) {
+    const [p0, p1, d0, d1] = await Promise.all([price(pool.currency0), price(pool.currency1), decimals(pool.currency0), decimals(pool.currency1)]);
+    const target = isqrt(((p0 * 10n ** d1) << 192n) / (p1 * 10n ** d0));
+    const current = await sqrtPriceOf(pool);
+    // price ratio deviation ≈ 2 × sqrt-price deviation
+    const devBps = ((current > target ? current - target : target - current) * 20_000n) / target;
+    if (devBps < minBps) return { poolId: pool.poolId, devBps: Number(devBps), swapped: false };
+
+    const zeroForOne = current > target; // price too high: sell token0
+    const tokenIn = zeroForOne ? pool.currency0 : pool.currency1;
+    const dec = zeroForOne ? d0 : d1;
+    const budget = 100_000_000n * 10n ** dec; // far more than needed; the price limit stops the swap
+    const bal = await pc.readContract({ abi: mockTokenAbi, address: tokenIn, functionName: "balanceOf", args: [account.address] });
+    if (bal < budget) await send({ abi: mockTokenAbi, address: tokenIn, functionName: "mint", args: [account.address, budget] } as never);
+    const allowance = await pc.readContract({ abi: mockTokenAbi, address: tokenIn, functionName: "allowance", args: [account.address, d.swapRouter] });
+    if (allowance < budget) await send({ abi: mockTokenAbi, address: tokenIn, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
+
+    const limit = target < MIN_SQRT_PRICE + 1n ? MIN_SQRT_PRICE + 1n : target > MAX_SQRT_PRICE - 1n ? MAX_SQRT_PRICE - 1n : target;
+    const hash = await send({
+      abi: poolSwapTestAbi,
+      address: d.swapRouter,
+      functionName: "swap",
+      args: [
+        { currency0: pool.currency0, currency1: pool.currency1, fee: pool.fee, tickSpacing: pool.tickSpacing, hooks: pool.hooks },
+        { zeroForOne, amountSpecified: -budget, sqrtPriceLimitX96: limit },
+        { takeClaims: false, settleUsingBurn: false },
+        "0x",
+      ],
+    } as never);
+    return { poolId: pool.poolId, devBps: Number(devBps), swapped: true, hash };
+  }
+
+  return {
+    admin: account.address,
+    sqrtPriceOf,
+    realign,
+
+    /** Mock KYC: verified member of the chosen fund. No transaction if already a member of that year. */
+    async verify(user: Address, year: number) {
+      const m = await pc.readContract({ abi: memberRegistryAbi, address: d.memberRegistry, functionName: "members", args: [user] });
+      if (m[0] && Number(m[1]) === year) return { already: true as const };
+      const hash = await send({ abi: memberRegistryAbi, address: d.memberRegistry, functionName: "verify", args: [user, year] } as never);
+      return { already: false as const, hash };
+    },
+
+    /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */
+    async realignHooked() {
+      return [await realign(d.poolEURC_USDC), await realign(d.poolETH_USDC)];
+    },
+
+    /** "+N years": clock forward, S&P 500 / Nasdaq feeds +10% a year, ETF pools moved to the new prices. */
+    async advance(years: number) {
+      const offset = await pc.readContract({ abi: demoClockAbi, address: d.demoClock, functionName: "offset" });
+      if (offset + BigInt(years) * YEAR > 60n * YEAR) throw new Error("The demo clock is already far in the future. Reset it first.");
+      const clock = await send({ abi: demoClockAbi, address: d.demoClock, functionName: "advance", args: [BigInt(years) * YEAR] } as never);
+      for (const feed of [d.feedSPY, d.feedQQQ]) {
+        const [, answer] = await pc.readContract({ abi: priceFeedAbi, address: feed, functionName: "latestRoundData" });
+        const next = (answer * 11n ** BigInt(years)) / 10n ** BigInt(years);
+        await send({ abi: priceFeedAbi, address: feed, functionName: "setAnswer", args: [next] } as never);
+      }
+      const pools = [await realign(d.poolUSDC_SPY, 0n), await realign(d.poolUSDC_QQQ, 0n)];
+      return { clock, pools };
+    },
+  };
+}

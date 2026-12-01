@@ -1,6 +1,6 @@
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   formatUnits,
@@ -22,6 +22,7 @@ import { pensionVaultAbi } from "../abis/pensionVaultAbi";
 import { poolSwapTestAbi } from "../abis/poolSwapTestAbi";
 import { v4QuoterAbi } from "../abis/v4QuoterAbi";
 import { chain, deployment, tokens, txUrl } from "../lib/deployment";
+import { demoApi } from "../lib/demoApi";
 import { useMyFund } from "../lib/fund";
 import { useMoney } from "../lib/money";
 import {
@@ -99,6 +100,11 @@ export function Swap() {
   const [steps, setSteps] = useState<Step[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+
+  // Keep the hooked pools at the feed price so the saving buys S&P 500 / Nasdaq (see ROADMAP, Phase 5).
+  useEffect(() => {
+    demoApi.realign();
+  }, []);
 
   const wrongChain = isConnected && chainId !== chain.id;
   const me = address ?? "0x0000000000000000000000000000000000000000";
@@ -250,6 +256,7 @@ export function Swap() {
       }
 
       mark("doing");
+      const swapIdx = i;
       const hash = await writeContractAsync({
         abi: poolSwapTestAbi,
         address: deployment.swapRouter,
@@ -263,8 +270,12 @@ export function Swap() {
         chainId: chain.id,
         gas: SAVING_GAS,
       });
+      setSteps((prev) =>
+        prev.map((x, k) => (k === swapIdx ? { ...x, label: saveOn ? "Swapping and investing · ~2 seconds" : "Swapping · ~2 seconds" } : x)),
+      );
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The transaction reverted.");
+      demoApi.realign();
       mark("done");
       setResult(readReceipt(receipt, address, tokenOut, saveOn));
       setStage("done");
