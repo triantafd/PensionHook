@@ -36,6 +36,7 @@ const extsloadAbi = [
 const MIN_SQRT_PRICE = 4295128739n;
 const MAX_SQRT_PRICE = 1461446703485210103287273052203988822378723970342n;
 const YEAR = 365n * 24n * 3600n;
+const MAX_OFFSET = 80n * YEAR;
 
 function isqrt(n: bigint): bigint {
   if (n < 2n) return n;
@@ -132,16 +133,29 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
 
     /** "+N years": clock forward, S&P 500 / Nasdaq feeds +10% a year, ETF pools moved to the new prices. */
     async advance(years: number) {
+      return this.advanceBy(BigInt(years) * YEAR, years);
+    },
+
+    /** Jump to 2 Jan of `year` (penalty-free from 1 Jan), growing prices 10% for each whole year jumped. */
+    async advanceTo(year: number) {
+      const now = await pc.readContract({ abi: demoClockAbi, address: d.demoClock, functionName: "time" });
+      const target = BigInt(Date.UTC(year, 0, 2) / 1000);
+      if (target <= now) throw new Error(`The demo clock is already in ${year}.`);
+      const by = target - now;
+      return this.advanceBy(by, Math.max(1, Math.round(Number(by) / Number(YEAR))));
+    },
+
+    async advanceBy(seconds: bigint, years: number) {
       const offset = await pc.readContract({ abi: demoClockAbi, address: d.demoClock, functionName: "offset" });
-      if (offset + BigInt(years) * YEAR > 60n * YEAR) throw new Error("The demo clock is already far in the future. Reset it first.");
-      const clock = await send({ abi: demoClockAbi, address: d.demoClock, functionName: "advance", args: [BigInt(years) * YEAR] } as never);
+      if (offset + seconds > MAX_OFFSET) throw new Error("The demo clock would go more than 80 years ahead. Reset it first.");
+      const clock = await send({ abi: demoClockAbi, address: d.demoClock, functionName: "advance", args: [seconds] } as never);
       for (const feed of [d.feedSPY, d.feedQQQ]) {
         const [, answer] = await pc.readContract({ abi: priceFeedAbi, address: feed, functionName: "latestRoundData" });
         const next = (answer * 11n ** BigInt(years)) / 10n ** BigInt(years);
         await send({ abi: priceFeedAbi, address: feed, functionName: "setAnswer", args: [next] } as never);
       }
       const pools = [await realign(d.poolUSDC_SPY, 0n), await realign(d.poolUSDC_QQQ, 0n)];
-      return { clock, pools };
+      return { clock, years, pools };
     },
   };
 }

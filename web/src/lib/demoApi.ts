@@ -12,7 +12,8 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 
 export const demoApi = {
   verify: (address: string, year: number) => post<{ already: boolean; hash?: string }>("verify", { address, year }),
-  advance: (years = 5) => post<{ clock: string }>("advance", { years }),
+  advance: (years = 5) => post<{ clock: string; years: number }>("advance", { years }),
+  jumpTo: (toYear: number) => post<{ clock: string; years: number }>("advance", { toYear }),
   /** Fire and forget: keeps the hooked pools at the feed price between swaps. */
   realign: () => post("realign").catch(() => undefined),
 };

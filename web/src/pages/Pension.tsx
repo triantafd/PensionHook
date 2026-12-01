@@ -105,13 +105,17 @@ export function Pension() {
   const vestedBps = Number(bd?.[5] ?? 0n);
   const yearsLeft = Math.max(0, vintage - glide.thisYear);
 
-  async function plusFive() {
+  async function moveClock(to: "plus5" | "target") {
     setAdvancing(true);
     setNote(null);
     try {
-      await demoApi.advance(5);
+      const r = to === "plus5" ? await demoApi.advance(5) : await demoApi.jumpTo(vintage);
       await Promise.all([core.refetch(), holdings.refetch(), values.refetch()]);
-      setNote("Moved the demo clock 5 years ahead. S&P 500 and Nasdaq prices rose 10% a year.");
+      setNote(
+        to === "plus5"
+          ? "Moved the demo clock 5 years ahead. S&P 500 and Nasdaq prices rose 10% a year."
+          : `It's now ${vintage}: no penalty, all cashback yours. S&P 500 and Nasdaq grew 10% a year for ${r.years} years.`,
+      );
     } catch (e) {
       setNote((e as Error).message);
     } finally {
@@ -227,15 +231,24 @@ export function Pension() {
               <button
                 type="button"
                 disabled={advancing}
-                onClick={plusFive}
-                className="pill border border-dashed border-warn/60 bg-warn/10 px-4 py-3 font-mono text-sm font-semibold text-warn disabled:opacity-60"
+                onClick={() => moveClock("plus5")}
+                className="pill border border-dashed border-warn/60 bg-warn/10 px-4 py-3 font-mono text-sm font-semibold text-warn disabled:opacity-50"
               >
-                {advancing ? "Moving time… (~15 s)" : "Demo: +5 years"}
+                Demo: +5 years
+              </button>
+              <button
+                type="button"
+                disabled={advancing || yearsLeft <= 0}
+                onClick={() => moveClock("target")}
+                className="pill border border-dashed border-warn/60 bg-warn/10 px-4 py-3 font-mono text-sm font-semibold text-warn disabled:opacity-50"
+              >
+                {yearsLeft <= 0 ? `It's ${vintage}` : `Demo: jump to ${vintage}`}
               </button>
             </div>
             <p className="m-0 text-[12px] leading-snug text-dim">
-              Demo: +5 years moves the clock and raises S&amp;P 500 / Nasdaq prices 10% a year. New savings still come only from your
-              swaps.
+              {advancing
+                ? "Moving time… (~15 seconds)"
+                : "Demo buttons move the clock and grow S&P 500 / Nasdaq prices 10% a year. New savings still come only from your swaps."}
             </p>
             {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
           </section>
