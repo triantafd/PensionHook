@@ -90,7 +90,8 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 ## Phase 5 — Demo
 
 - [x] **Realign the hooked pools to the oracle price before each demo run** (done: `/api/realign`, called by the Swap screen on load and after each swap; tested on Anvil: 106 bps drift → 0, next saving buys both ETFs) (swap back mUSDC → mEURC / mETH) and add liquidity to the mEURC/mUSDC pool. Found while testing the indexer: two €2,500 swaps in the same direction move the pool >1% from the feed, so the hook's conversion hits its 1% slippage guard and the saving is kept in cash (`ConversionFailed`, works as designed) instead of buying S&P 500 / Nasdaq. Part of the seed / reset script and the demo API
-- [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member) **plus 2–3 more members in Fund 2071**, so the early-withdrawal penalty visibly stays with someone; optional: a Fund 2030 member who withdraws after "+5 years" with no penalty; a reset so the demo can be replayed
+- [x] Script that seeds the demo state: `web/scripts/demo.ts reset|seed|all` (Maria fresh, bot non-member, 3 members of Fund 2071 with history, member3 leaves early so the penalty shows; reset = clock, prices, pools). The "no penalty" moment uses "Demo: jump to <your year>" on My pension instead of a Fund 2030 wallet. Tested on Anvil
+- [ ] Fresh contract deploy the day before the demo (clean totals), then `npm run gen`, indexer `PONDER_START_BLOCK`, `demo.ts all`
 - [ ] "Fly into the piggy bank" animation after a saving swap (polish, after the success card works)
 - [ ] Mobile polish below ~335px (small layout bugs left; 360px+ is checked on every screen)
 - [ ] Rehearse the 7-step demo script (3–3.5 min)

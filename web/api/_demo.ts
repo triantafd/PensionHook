@@ -87,7 +87,7 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
     const current = await sqrtPriceOf(pool);
     // price ratio deviation ≈ 2 × sqrt-price deviation
     const devBps = ((current > target ? current - target : target - current) * 20_000n) / target;
-    if (devBps < minBps) return { poolId: pool.poolId, devBps: Number(devBps), swapped: false };
+    if (current === target || devBps < minBps) return { poolId: pool.poolId, devBps: Number(devBps), swapped: false };
 
     const zeroForOne = current > target; // price too high: sell token0
     const tokenIn = zeroForOne ? pool.currency0 : pool.currency1;
@@ -115,8 +115,30 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
 
   return {
     admin: account.address,
+    pc,
+    wc,
+    send,
     sqrtPriceOf,
     realign,
+
+    /** Demo reset: clock back to real time, feeds to their deploy prices, all four pools at the feed price. */
+    async reset() {
+      await send({ abi: demoClockAbi, address: d.demoClock, functionName: "reset" } as never);
+      const start: [Address, bigint][] = [
+        [d.feedUSDC, 100_000_000n],
+        [d.feedEURC, 108_000_000n],
+        [d.feedSPY, 60_000_000_000n],
+        [d.feedQQQ, 50_000_000_000n],
+        [d.feedETH, 300_000_000_000n],
+      ];
+      for (const [feed, answer] of start) {
+        const [, now] = await pc.readContract({ abi: priceFeedAbi, address: feed, functionName: "latestRoundData" });
+        if (now !== answer) await send({ abi: priceFeedAbi, address: feed, functionName: "setAnswer", args: [answer] } as never);
+      }
+      const pools = [];
+      for (const p of [d.poolEURC_USDC, d.poolETH_USDC, d.poolUSDC_SPY, d.poolUSDC_QQQ]) pools.push(await realign(p, 0n));
+      return pools;
+    },
 
     /** Mock KYC: verified member of the chosen fund. No transaction if already a member of that year. */
     async verify(user: Address, year: number) {
