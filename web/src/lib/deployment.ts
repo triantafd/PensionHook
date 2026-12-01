@@ -26,7 +26,7 @@ export const txUrl = (hash: string) => `${explorer}/tx/${hash}`;
 export const addressUrl = (a: string) => `${explorer}/address/${a}`;
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-export const indexerUrl = (import.meta.env.VITE_INDEXER_URL as string | undefined) ?? "https://pensionhook-production.up.railway.app";
+export const indexerUrl = (import.meta.env?.VITE_INDEXER_URL as string | undefined) ?? "https://pensionhook-production.up.railway.app";
 
 const lower = (a: string) => a.toLowerCase();
 

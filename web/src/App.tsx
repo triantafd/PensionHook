@@ -10,6 +10,7 @@ import { UnitProvider } from "./lib/money";
 import { wagmiConfig } from "./lib/wagmi";
 import { Home } from "./pages/Home";
 import { Soon } from "./pages/Soon";
+import { Swap } from "./pages/Swap";
 
 const queryClient = new QueryClient();
 
@@ -32,7 +33,7 @@ const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/join", element: <Soon title="Join" /> },
-      { path: "/swap", element: <Soon title="Swap" /> },
+      { path: "/swap", element: <Swap /> },
       { path: "/pension", element: <Soon title="My pension" /> },
       { path: "/fund", element: <Soon title="The fund" /> },
       { path: "*", element: <Soon title="Not found" /> },
