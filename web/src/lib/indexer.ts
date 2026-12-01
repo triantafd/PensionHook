@@ -40,3 +40,25 @@ export const useTotals = () => useQuery({ queryKey: ["totals"], queryFn: () => g
 
 export const useLatest = (limit = 3) =>
   useQuery({ queryKey: ["latest", limit], queryFn: () => get<Saving[]>(`/latest?limit=${limit}`), refetchInterval: 5_000 });
+
+export type FundRow = {
+  vintage: number;
+  depositors: number;
+  deposits: number;
+  contributedUsd: string;
+  cashbackUsd: string;
+  withdrawnUsd: string;
+  leftByLeaversUsd: string;
+};
+
+export const useFunds = () =>
+  useQuery({
+    queryKey: ["funds"],
+    queryFn: () => get<{ funds: FundRow[]; membersByYear: { targetYear: number; members: number }[] }>("/funds"),
+    refetchInterval: 10_000,
+  });
+
+export type LpRow = { kind: "member" | "saver" | "other" | "hook"; swaps: number; volumeUsd: string; lpFeeUsd: string };
+
+export const useLp = () =>
+  useQuery({ queryKey: ["lp"], queryFn: () => get<{ byKind: LpRow[]; cashbackUsd: string }>("/lp"), refetchInterval: 10_000 });

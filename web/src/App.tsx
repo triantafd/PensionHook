@@ -8,6 +8,7 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { UnitProvider } from "./lib/money";
 import { wagmiConfig } from "./lib/wagmi";
+import { Fund } from "./pages/Fund";
 import { Home } from "./pages/Home";
 import { Join } from "./pages/Join";
 import { Pension } from "./pages/Pension";
@@ -37,7 +38,7 @@ const router = createBrowserRouter([
       { path: "/join", element: <Join /> },
       { path: "/swap", element: <Swap /> },
       { path: "/pension", element: <Pension /> },
-      { path: "/fund", element: <Soon title="The fund" /> },
+      { path: "/fund", element: <Fund /> },
       { path: "*", element: <Soon title="Not found" /> },
     ],
   },
