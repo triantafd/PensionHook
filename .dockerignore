@@ -1,0 +1,12 @@
+**/node_modules
+**/.ponder
+.git
+.env
+.env.*
+contracts/lib
+contracts/out
+contracts/cache
+contracts/broadcast
+web
+presentations
+docs

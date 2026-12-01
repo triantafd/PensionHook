@@ -80,17 +80,21 @@ npx ponder start --schema swaptoretire
 
 ## Deploy on Railway
 
-1. New project → **Deploy from GitHub repo** (this repo), then **Add → Database → PostgreSQL**.
-2. Service settings: keep the **root directory as the repo root** (the indexer reads `contracts/deployments/`).
-   - Build command: `cd indexer && npm ci`
-   - Start command: `cd indexer && npx ponder start --schema $RAILWAY_DEPLOYMENT_ID`
-   - Healthcheck path: `/ready`
-3. Variables: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`, `PONDER_CHAIN_ID=1301`, `PONDER_RPC_URL_1301`,
-   `PONDER_START_BLOCK`.
-4. Generate a public domain; the website reads it as its indexer URL.
+The repo has `railway.json` (root) and `indexer/Dockerfile`, so Railway needs no build or start command.
 
-A new schema per deployment means each deploy re-indexes from the start block (a few minutes on testnet) and the old
-one keeps serving until the new one is ready.
+1. New project → **Deploy from GitHub repo** (this repo), then **Add → Database → PostgreSQL**.
+2. Service settings: root directory **empty** (the repo root), no custom build/start command (the `railway.json` sets
+   the Dockerfile, the healthcheck `/ready` and restarts).
+3. Variables (`RAILWAY_DEPLOYMENT_ID` and `PORT` are set by Railway itself):
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (Add Reference)
+   - `PONDER_CHAIN_ID` = `1301`
+   - `PONDER_RPC_URL_1301` = an Infura / Alchemy Unichain Sepolia URL (the public one is rate limited)
+   - `PONDER_START_BLOCK` = `69201955` (block of the deployment on Unichain Sepolia)
+4. Networking → **Generate Domain**; the website reads it as its indexer URL.
+
+`/ready` answers 200 once the backfill from the start block is done, so the first deploy shows "healthy" after a few
+minutes. A new schema per deployment means each deploy re-indexes and the old one keeps serving until the new one is
+ready.
 
 ## After a contract change
 
