@@ -1,2 +1,47 @@
-:root { color-scheme: light dark; }
-body { margin: 0; }
+@import "tailwindcss";
+
+/* Look from the design canvas (Home v4): dark violet, pink accent. */
+@theme {
+  --color-ink: #100c24;
+  --color-ink-2: #0b0819;
+  --color-pink: #ff4fa0;
+  --color-pink-2: #ff8cc4;
+  --color-cash: #3a2e63;
+  --color-text: #ede9f7;
+  --color-bright: #f5f2fb;
+  --color-muted: #bdb6d6;
+  --color-dim: #8a83a6;
+  --color-good: #3ddc97;
+  --color-warn: #ffc857;
+  --font-display: "Commissioner", Georgia, serif;
+  --font-sans: "Inter", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* In the base layer so Tailwind utilities (text-*, bg-*) win over these defaults. */
+@layer base {
+  html,
+  body {
+    background: var(--color-ink);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    margin: 0;
+  }
+
+  a {
+    color: var(--color-pink);
+  }
+  a:hover {
+    color: var(--color-pink-2);
+  }
+}
+
+/* Cards and pills used across screens */
+@utility card {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.04);
+  border-radius: 24px;
+}
+@utility pill {
+  border-radius: 9999px;
+}
