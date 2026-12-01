@@ -208,7 +208,10 @@ export function Swap() {
     setSteps(plan);
     setStage("working");
     let i = 0;
-    const mark = (s: Step["state"]) => setSteps((prev) => prev.map((x, k) => (k === i ? { ...x, state: s } : x)));
+    const mark = (s: Step["state"]) => {
+      const idx = i; // capture now: the state update runs later, after i++
+      setSteps((prev) => prev.map((x, k) => (k === idx ? { ...x, state: s } : x)));
+    };
 
     try {
       if (needApprove) {
