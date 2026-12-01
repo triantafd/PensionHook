@@ -101,6 +101,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## After the hackathon
 
+- [ ] Empty fund edge case: when every member of a fund has left, its leftovers (penalties, unvested cashback) go to the next depositor. Fix with a small locked share per fund (classic vault "dead shares") or by moving leftovers to the neighbouring funds
 - [ ] Penalty that shrinks with age
 - [ ] LP page: earnings from members vs bots
 - [ ] Members table on The fund (per wallet: balance, vested %, who left and what they left), from the indexer

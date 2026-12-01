@@ -159,7 +159,8 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
 
     // ---------------------------------------------------------------- admin (bounded)
 
-    /// @notice Configure a pool that uses this hook. Must be done before the pool is initialized.
+    /// @notice Configure a pool that uses this hook: fees and default contribution. Required once before the
+    /// pool is initialized; can be changed later (the LP fee is updated at once if the pool exists).
     function setPoolConfig(PoolKey calldata key, uint24 baseFee, uint24 memberFee, uint16 defaultContributionBps)
         external
         onlyOwner

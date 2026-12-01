@@ -132,7 +132,7 @@ export function Join() {
               <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-good text-xs text-ink">✓</span>
               <span className="flex flex-col gap-0.5 text-sm">
                 <span className="font-semibold text-bright">Contribution is on</span>
-                <span className="text-muted">2% of currency swaps · 1% of crypto trades. You can change it on every swap.</span>
+                <span className="text-muted">2% of each € ↔ $ swap · 1% of each ETH ↔ $ swap. You can change it (0–5%) on every swap.</span>
               </span>
             </div>
 
@@ -156,7 +156,7 @@ export function Join() {
           </p>
           <div className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 text-sm">
             <Row a="Your fund" b={`Fund ${year}`} />
-            <Row a="Contribution" b="2% currency · 1% crypto" />
+            <Row a="Saved on each swap" b="2% on € ↔ $ · 1% on ETH ↔ $" />
             <Row a="Cashback" b="on, after verification" />
           </div>
           {error && <p className="m-0 text-sm text-warn">{error}</p>}
@@ -188,7 +188,7 @@ export function Join() {
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-good text-2xl text-ink">✓</span>
           <h2 className="m-0 font-display text-3xl font-black text-bright">You're in Fund {shownYear}</h2>
           <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[15px] text-text">
-            <li>✓ Contribution on: 2% of currency swaps, 1% of crypto</li>
+            <li>✓ Saving on: 2% of each € ↔ $ swap, 1% of each ETH ↔ $ swap (you can change it)</li>
             {done?.verified || fund.isMember ? (
               <li>✓ Cashback on, for your first €50,000 of swaps each year</li>
             ) : (
