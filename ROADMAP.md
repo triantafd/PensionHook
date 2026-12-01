@@ -81,7 +81,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
 - [ ] Demo API on Vercel (`web/api/`, testnet admin key only in Vercel env): `verify` (mock KYC) and `advance` (+5 years on the demo clock **and** mSPY/mQQQ feed prices +10%/year, then swaps that realign the ETF pools to the new prices), rate-limited
 - [ ] € / $ switch in the header; € by default (vault values converted with the EURC/USD feed)
-- [ ] Swap in two steps: **Review** (summary) → **Confirm**, then a progress panel (Sign saving → Swap → ETFs bought) and a success card with the explorer link
+- [ ] Swap in two steps: **Review** (summary) → **Confirm**, then a waiting panel (Approve first time → Sign saving → swap + invest in one transaction) and a success card ticked from the receipt events (saved, cashback, S&P 500, Nasdaq) with the explorer link; badge "✓ Same rate as a normal swap"
 - [ ] "Get test tokens" on the Swap screen, shown only when the balance is 0 (`MockToken.faucet`)
 - [ ] Estimate defaults to **10%** (S&P 500 historical average, nominal) with 10% / 6% / 4% presets, "not a guarantee" and a small "≈ in today's money" line
 - [ ] Deploy web to Vercel
@@ -95,6 +95,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Fill placeholders in the pitch deck (team name, members, repo, demo URL)
 - [ ] Cut the pitch deck to the allowed talk time
 - [ ] Timed rehearsal of the full pitch
+- [ ] Last step (optional): add liquidity to the mEURC/mUSDC pool (now $1M per side, ~0.26% price impact on a €2,500 swap) so demo numbers sit closer to the clean 1.08 rate; re-check the Swap screen numbers
 
 ## After the hackathon
 
