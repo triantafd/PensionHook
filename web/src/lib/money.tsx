@@ -51,8 +51,9 @@ export function useMoney() {
     const usd = Number(formatUnits(BigInt(usd18), 18));
     const v = unit === "EUR" ? usd / eurUsd : usd;
     const digits = opts.digits ?? (Math.abs(v) >= 1000 ? 0 : 2);
-    const s = v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-    return `${opts.sign && v >= 0 ? "+" : ""}${unit === "EUR" ? "€" : "$"}${s}`;
+    const s = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const sign = v < 0 && s !== (0).toFixed(digits) ? "−" : opts.sign ? "+" : "";
+    return `${sign}${unit === "EUR" ? "€" : "$"}${s}`;
   };
 }
 

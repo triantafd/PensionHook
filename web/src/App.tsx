@@ -10,6 +10,7 @@ import { UnitProvider } from "./lib/money";
 import { wagmiConfig } from "./lib/wagmi";
 import { Home } from "./pages/Home";
 import { Join } from "./pages/Join";
+import { Pension } from "./pages/Pension";
 import { Soon } from "./pages/Soon";
 import { Swap } from "./pages/Swap";
 
@@ -35,7 +36,7 @@ const router = createBrowserRouter([
       { path: "/", element: <Home /> },
       { path: "/join", element: <Join /> },
       { path: "/swap", element: <Swap /> },
-      { path: "/pension", element: <Soon title="My pension" /> },
+      { path: "/pension", element: <Pension /> },
       { path: "/fund", element: <Soon title="The fund" /> },
       { path: "*", element: <Soon title="Not found" /> },
     ],

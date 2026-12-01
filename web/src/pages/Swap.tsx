@@ -430,6 +430,18 @@ export function Swap() {
           </label>
         )}
 
+        {isConnected && !wrongChain && fund.source === "default" && saveOn && (
+          <div className="flex flex-col gap-2 rounded-2xl border border-warn/50 bg-warn/5 p-4 text-sm">
+            <span className="text-bright">
+              Your saving goes to <b>Fund {fund.vintage}</b>: the year you turn 65 if you are about {65 - (fund.vintage - new Date().getFullYear())} now.
+            </span>
+            <span className="text-muted">Savings stay in the fund they go into, so pick your year before your first swap.</span>
+            <Link to="/join" className="self-start font-semibold">
+              Pick your year (20 seconds) →
+            </Link>
+          </div>
+        )}
+
         {noGas && (
           <p className="m-0 text-[13px] text-warn">
             Your wallet has no Unichain Sepolia ETH for gas. A tiny amount is enough (bridge some Sepolia ETH).

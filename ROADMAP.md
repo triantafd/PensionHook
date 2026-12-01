@@ -77,14 +77,14 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
 - [x] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [x] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
-- [ ] What-if simulator: pick contribution %, swap volume, any number of years / retirement age and return → projected pension (works without a wallet, great for the demo)
-- [ ] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
+- [x] What-if simulator: pick contribution %, swap volume, any number of years / retirement age and return → projected pension (works without a wallet, great for the demo)
+- [x] Screen 4 — My pension: balance by source, vested, mix, withdrawal with penalty preview, estimate with sliders (US5, US6, US11, FR12, FR13)
 - [ ] Screen 5 — The fund: mix per vintage, cashback paid, LP fees from members vs bots, explorer links
 - [x] Demo API on Vercel (`web/api/`, testnet admin key only in Vercel env): `verify` (mock KYC) and `advance` (+5 years on the demo clock **and** mSPY/mQQQ feed prices +10%/year, then swaps that realign the ETF pools to the new prices), rate-limited
-- [ ] € / $ switch in the header; € by default (vault values converted with the EURC/USD feed)
+- [x] € / $ switch in the header; € by default (vault values converted with the EURC/USD feed)
 - [x] Swap in two steps: **Review** (summary) → **Confirm**, then a waiting panel (Approve first time → Sign saving → swap + invest in one transaction) and a success card ticked from the receipt events (saved, cashback, S&P 500, Nasdaq) with the explorer link; badge "✓ Same rate as a normal swap"
 - [x] "Get test tokens" on the Swap screen, shown only when the balance is 0 (`MockToken.faucet`)
-- [ ] Estimate defaults to **10%** (S&P 500 historical average, nominal) with 10% / 6% / 4% presets, "not a guarantee" and a small "≈ in today's money" line
+- [x] Estimate defaults to **10%** (S&P 500 historical average, nominal) with 10% / 6% / 4% presets, "not a guarantee" and a small "≈ in today's money" line
 - [x] Deploy web to Vercel: https://pension-hook.vercel.app (root `web`, auto-deploy on push)
 
 ## Phase 5 — Demo
