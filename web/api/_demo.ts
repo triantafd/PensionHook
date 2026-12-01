@@ -15,11 +15,11 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { demoClockAbi } from "../src/abis/demoClockAbi";
-import { memberRegistryAbi } from "../src/abis/memberRegistryAbi";
-import { mockTokenAbi } from "../src/abis/mockTokenAbi";
-import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi";
-import { priceFeedAbi } from "../src/abis/priceFeedAbi";
+import { demoClockAbi } from "../src/abis/demoClockAbi.js";
+import { memberRegistryAbi } from "../src/abis/memberRegistryAbi.js";
+import { mockTokenAbi } from "../src/abis/mockTokenAbi.js";
+import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi.js";
+import { priceFeedAbi } from "../src/abis/priceFeedAbi.js";
 
 type PoolJson = { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address; poolId: Hex };
 export type Deployment = Record<string, Address> & {

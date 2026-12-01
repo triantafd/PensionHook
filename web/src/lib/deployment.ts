@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { unichainSepolia } from "viem/chains";
 
-import raw from "../../../contracts/deployments/1301.json";
+import { deployment1301 as raw } from "../deployment.gen";
 
 export type PoolJson = {
   currency0: Address;

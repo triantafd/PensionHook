@@ -1,6 +1,6 @@
 import { isAddress } from "viem";
 
-import { demo, handle, HttpError, ip, limit, plain } from "./_env";
+import { demo, handle, HttpError, ip, limit, plain } from "./_env.js";
 
 export const config = { maxDuration: 60 };
 

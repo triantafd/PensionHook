@@ -1,4 +1,4 @@
-import { demo, handle, limit, plain } from "./_env";
+import { demo, handle, limit, plain } from "./_env.js";
 
 export const config = { maxDuration: 60 };
 

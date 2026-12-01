@@ -1,8 +1,8 @@
 import { unichainSepolia } from "viem/chains";
 import type { Hex } from "viem";
 
-import raw from "../../contracts/deployments/1301.json";
-import { makeDemo, type Deployment } from "./_demo";
+import { deployment1301 as raw } from "../src/deployment.gen.js";
+import { makeDemo, type Deployment } from "./_demo.js";
 
 /** Server-side only. RPC: DEMO_RPC_URL (no Origin allowlist), else the public endpoint. */
 export function demo() {
