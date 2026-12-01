@@ -5,7 +5,8 @@
     "dockerfilePath": "indexer/Dockerfile",
     "watchPatterns": [
       "indexer/**",
-      "contracts/deployments/**"
+      "contracts/deployments/**",
+      "railway.json"
     ]
   },
   "deploy": {
