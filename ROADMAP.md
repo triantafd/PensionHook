@@ -73,7 +73,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [x] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above). Mockups + user stories: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ); decisions below; demo script in `docs/PensionHook.en.md`
 
 - [x] Ponder indexer on hook, vault, registry, clock and the hooked pools' swaps + REST API (`/totals`, `/latest`, `/me`, `/funds`, `/lp`), tested end to end on Anvil (see `indexer/README.md`)
-- [ ] Indexer deployed on Railway with Postgres (`PONDER_START_BLOCK` = deploy block)
+- [x] Indexer deployed on Railway with Postgres (`PONDER_START_BLOCK` = 69201955): https://pensionhook-production.up.railway.app (`/totals`, `/latest`, `/me/:address`, `/funds`, `/lp`)
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
 - [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [ ] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
