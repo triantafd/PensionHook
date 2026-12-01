@@ -3,9 +3,13 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "indexer/Dockerfile",
-    "watchPatterns": ["indexer/**", "contracts/deployments/**"]
+    "watchPatterns": [
+      "indexer/**",
+      "contracts/deployments/**"
+    ]
   },
   "deploy": {
+    "startCommand": "/bin/sh -c \"npx ponder start --schema ${RAILWAY_DEPLOYMENT_ID:-swaptoretire}\"",
     "healthcheckPath": "/ready",
     "healthcheckTimeout": 900,
     "restartPolicyType": "ON_FAILURE",
