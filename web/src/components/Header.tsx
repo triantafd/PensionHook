@@ -38,8 +38,8 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-ink/90 backdrop-blur">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-5 py-4 md:px-8">
-        <Link to="/" className="flex items-center gap-2.5 font-display text-[22px] font-extrabold text-bright no-underline hover:text-bright">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3.5 sm:gap-6 sm:px-5 md:px-8 md:py-4">
+        <Link to="/" className="flex min-w-0 shrink items-center gap-2 font-display text-lg font-extrabold text-bright no-underline hover:text-bright sm:gap-2.5 sm:text-[22px]">
           <Logo />
           SwapToRetire
         </Link>
@@ -50,11 +50,16 @@ export function Header() {
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="hidden sm:block">
             <UnitSwitch />
           </div>
-          <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" label="Connect" />
+          <ConnectButton
+            showBalance={false}
+            chainStatus={{ smallScreen: "none", largeScreen: "icon" }}
+            accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
+            label="Connect"
+          />
           <button
             type="button"
             aria-label="Menu"

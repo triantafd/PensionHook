@@ -332,7 +332,7 @@ export function Swap() {
               inputMode="decimal"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value.replace(/[^0-9.,]/g, ""))}
-              className="w-3/5 border-0 bg-transparent p-0 font-mono text-4xl text-bright outline-none"
+              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-3xl text-bright outline-none sm:text-4xl"
             />
             <span className="pill bg-white/10 px-3.5 py-2 font-semibold text-bright">{inInfo.symbol}</span>
           </div>
@@ -363,7 +363,7 @@ export function Swap() {
         <div className="flex flex-col gap-2 rounded-[20px] bg-white/5 px-5 py-4">
           <span className="text-sm text-muted">You receive</span>
           <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-4xl text-bright">
+            <span className="min-w-0 truncate font-mono text-3xl text-bright sm:text-4xl">
               {quote.data !== undefined ? `≈ ${fmt(quote.data, outInfo.decimals, outInfo.decimals > 6 ? 4 : 2)}` : amountIn > 0n ? "…" : "0.00"}
             </span>
             <span className="pill bg-white/10 px-3.5 py-2 font-semibold text-bright">{outInfo.symbol}</span>
