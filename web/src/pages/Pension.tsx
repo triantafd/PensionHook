@@ -324,7 +324,7 @@ function MixBars({ vintage, glide }: { vintage: number; glide: ReturnType<typeof
   };
   return (
     <div className="mt-1 flex flex-col gap-2 border-t border-white/10 pt-3.5">
-      <span className="text-[13px] text-dim">Target now · {glide.equityBps(vintage) / 100}% stocks</span>
+      <span className="text-[13px] text-dim">Target now · {Math.round(glide.equityBps(vintage) / 100)}% stocks</span>
       {bar(glide.equityBps(vintage))}
       <span className="text-[13px] text-dim">
         In {vintage} · safer, done for you · {glide.end / 100}% stocks

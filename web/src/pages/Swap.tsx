@@ -49,7 +49,20 @@ const fmt = (v: bigint, decimals: number, digits = 2) =>
   Number(formatUnits(v, decimals)).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Mono amount size that still fits next to the token pill on a 360px phone. */
-const amountSize = (text: string) => (text.length > 9 ? "text-2xl sm:text-4xl" : "text-[28px] sm:text-4xl");
+const amountSize = (text: string) =>
+  text.length > 12
+    ? "text-xl sm:text-2xl"
+    : text.length > 9
+      ? "text-2xl sm:text-3xl"
+      : text.length > 7
+        ? "text-[28px] sm:text-[32px]"
+        : "text-[28px] sm:text-4xl";
+
+/** Received amount: fewer decimals as it grows, so it fits next to the token pill. */
+const outText = (v: bigint, decimals: number) => {
+  const n = Number(formatUnits(v, decimals));
+  return fmt(v, decimals, n >= 10_000 ? 0 : decimals > 6 && n < 10 ? 4 : 2);
+};
 
 function parseAmount(s: string, decimals: number): bigint {
   try {
@@ -182,6 +195,19 @@ export function Swap() {
     },
   });
 
+  // Price impact of the pool itself (testnet pools are small): value out vs value of the swapped part.
+  const outValue = useReadContracts({
+    allowFailure: true,
+    contracts: [
+      { abi: pensionVaultAbi, address: deployment.pensionVault, functionName: "valueOf", args: [tokenOut, quote.data ?? 0n], chainId: chain.id },
+    ],
+    query: { enabled: quote.data !== undefined },
+  });
+  const outUsd = outValue.data?.[0]?.result as bigint | undefined;
+  const swappedUsd = usdOf(amountIn - taken);
+  const impactPct = outUsd !== undefined && swappedUsd > 0n ? Number(((swappedUsd - outUsd) * 10_000n) / swappedUsd) / 100 : 0;
+  const bigImpact = impactPct > 1;
+
   // -------------------------------------------------------------- actions
   const notEnough = balance !== undefined && amountIn > balance;
   const noTokens = isConnected && !wrongChain && balance === 0n;
@@ -308,7 +334,7 @@ export function Swap() {
 
   // -------------------------------------------------------------- view
   return (
-    <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-3 pb-20 pt-6 sm:px-5 sm:pt-10 md:grid-cols-2 md:px-8 md:pt-12">
+    <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-3 pb-20 pt-6 sm:px-5 sm:pt-10 md:px-8 md:pt-12 lg:grid-cols-2">
       <section aria-label="Swap" className="card flex min-w-0 flex-col gap-3 rounded-[24px] p-3 sm:rounded-[28px] sm:p-5 md:p-6">
         <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-[14px] bg-white/5 p-1">
           {pairs.map((p) => (
@@ -335,6 +361,7 @@ export function Swap() {
               inputMode="decimal"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value.replace(/[^0-9.,]/g, ""))}
+              onBlur={() => amountIn > 0n && setAmountStr(fmt(amountIn, inInfo.decimals).replace(/\.00$/, ""))}
               className={`min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-bright outline-none ${amountSize(amountStr)}`}
             />
             <span className="pill shrink-0 bg-white/10 px-3 py-2 font-semibold text-bright sm:px-3.5">{inInfo.symbol}</span>
@@ -367,12 +394,12 @@ export function Swap() {
           <span className="text-sm text-muted">You receive</span>
           <div className="flex items-center justify-between gap-3">
             <span
-              className={`min-w-0 font-mono leading-tight text-bright ${amountSize(quote.data !== undefined ? fmt(quote.data, outInfo.decimals) : "")}`}
+              className={`min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono leading-tight text-bright ${amountSize(quote.data !== undefined ? outText(quote.data, outInfo.decimals) : "")}`}
             >
               {quote.data !== undefined ? (
                 <>
                   <span className="mr-1.5 text-lg text-dim sm:text-2xl">≈</span>
-                  {fmt(quote.data, outInfo.decimals, outInfo.decimals > 6 ? 4 : 2)}
+                  {outText(quote.data, outInfo.decimals)}
                 </>
               ) : amountIn > 0n ? (
                 "…"
@@ -382,7 +409,13 @@ export function Swap() {
             </span>
             <span className="pill shrink-0 bg-white/10 px-3 py-2 font-semibold text-bright sm:px-3.5">{outInfo.symbol}</span>
           </div>
-          {saveOn && (
+          {bigImpact && (
+            <span className="text-[13px] leading-snug text-warn">
+              You get {impactPct.toFixed(1)}% less than the market rate: this testnet pool is small for this amount.
+              {saveOn ? " Your saving may stay as cash instead of buying S&P 500 / Nasdaq." : ""} Try a smaller amount.
+            </span>
+          )}
+          {saveOn && !bigImpact && (
             <span className="self-start rounded-full border border-good/35 bg-good/10 px-3 py-1.5 text-[13px] text-good">
               ✓ Same rate as a normal swap · the saving goes to your pension
             </span>
@@ -510,6 +543,7 @@ export function Swap() {
               <h2 className="m-0 font-display text-2xl font-extrabold text-bright">Review your swap</h2>
               <Row a="You pay" b={`${fmt(amountIn, inInfo.decimals)} ${inInfo.symbol}`} />
               <Row a="You receive (estimate)" b={quote.data !== undefined ? `${fmt(quote.data, outInfo.decimals)} ${outInfo.symbol}` : "…"} />
+              {bigImpact && <Row a="Price impact (small testnet pool)" b={`−${impactPct.toFixed(1)}%`} warn />}
               <Row
                 a={`Pool fee · ${((cashback > 0n ? memberFee : baseFee) / 10_000).toLocaleString("en-US")}%${cashback > 0n ? " for members" : ""}`}
                 b={money(feeUsd)}
@@ -523,7 +557,7 @@ export function Swap() {
                   {mixBps && (
                     <Row
                       a="· mix"
-                      b={`${Number(mixBps[0]) / 100}% S&P · ${Number(mixBps[1]) / 100}% Nasdaq · ${Number(mixBps[2]) / 100}% cash`}
+                      b={`${Math.round(Number(mixBps[0]) / 100)}% S&P · ${Math.round(Number(mixBps[1]) / 100)}% Nasdaq · ${Math.round(Number(mixBps[2]) / 100)}% cash`}
                     />
                   )}
                   <Row a="Rate on the swapped part" b="same as a normal swap" good />
@@ -573,7 +607,7 @@ export function Swap() {
                   <Tick label={`${money(result.contributionUsd)} saved`} state="done" />
                   {result.cashbackUsd > 0n && <Tick label={`${money(result.cashbackUsd)} cashback from LPs`} state="done" />}
                   {result.keptInCash ? (
-                    <Tick label="Kept in cash this time (pool price moved), bought on a later swap" state="done" warn />
+                    <Tick label="Kept as cash this time: buying would have cost more than 1% (pool price moved). It stays in your fund." state="done" warn />
                   ) : (
                     <>
                       <Tick label="S&P 500 bought" state={result.spy ? "done" : "todo"} />
@@ -646,11 +680,11 @@ function explain(e: unknown): string {
   return msg.length > 160 ? `${msg.slice(0, 160)}…` : msg;
 }
 
-function Row({ a, b, strong, good }: { a: string; b: string; strong?: boolean; good?: boolean }) {
+function Row({ a, b, strong, good, warn }: { a: string; b: string; strong?: boolean; good?: boolean; warn?: boolean }) {
   return (
     <div className="flex justify-between gap-3 text-sm">
       <span className="text-muted">{a}</span>
-      <span className={`text-right font-mono ${good ? "text-good" : strong ? "font-semibold text-pink" : "text-bright"}`}>{b}</span>
+      <span className={`text-right font-mono ${warn ? "text-warn" : good ? "text-good" : strong ? "font-semibold text-pink" : "text-bright"}`}>{b}</span>
     </div>
   );
 }

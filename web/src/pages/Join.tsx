@@ -256,7 +256,7 @@ function YearButton({ label, onClick, disabled }: { label: string; onClick: () =
 }
 
 function Means({ year, glide }: { year: number; glide: ReturnType<typeof useGlide> }) {
-  const now = glide.equityBps(year) / 100;
+  const now = Math.round(glide.equityBps(year) / 100);
   const atEnd = glide.end / 100;
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-pink/30 p-4 text-sm" aria-live="polite">
@@ -279,7 +279,7 @@ function GlideChart({ year, glide }: { year: number; glide: ReturnType<typeof us
   for (let y = from; y <= to; y++) pts.push(`${x(y).toFixed(1)},${yv(glide.equityBps(year, y)).toFixed(1)}`);
   const area = `${x(from)},${yv(0)} ${pts.join(" ")} ${x(to)},${yv(0)}`;
   const mid = Math.round((from + to) / 2);
-  const startEq = glide.equityBps(year, from) / 100;
+  const startEq = Math.round(glide.equityBps(year, from) / 100);
 
   return (
     <section className="card flex min-w-0 flex-col gap-3 p-5 sm:p-7">

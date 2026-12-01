@@ -43,7 +43,7 @@ export function Header() {
           <Logo />
           SwapToRetire
         </Link>
-        <nav className="hidden gap-7 md:flex">
+        <nav className="hidden gap-7 lg:flex">
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end className={link}>
               {n.label}
@@ -65,7 +65,7 @@ export function Header() {
             aria-label="Menu"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 lg:hidden"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M3 6h14M3 10h14M3 14h14" stroke="#F5F2FB" strokeWidth="2" strokeLinecap="round" />
@@ -74,7 +74,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav className="flex flex-col gap-4 border-t border-white/10 px-5 py-4 md:hidden" onClick={() => setOpen(false)}>
+        <nav className="flex flex-col gap-4 border-t border-white/10 px-5 py-4 lg:hidden" onClick={() => setOpen(false)}>
           {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end className={link}>
               {n.label}
