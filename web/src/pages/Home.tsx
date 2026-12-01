@@ -11,22 +11,22 @@ function ExampleSwap() {
   const k = unit === "EUR" ? 1 : 1.08;
   const f = (v: number) => `${c}${(v * k).toFixed(2)}`;
   return (
-    <div className="card flex flex-col gap-3 rounded-[28px] p-6" aria-label="Example saving swap">
+    <div className="card flex min-w-0 flex-col gap-3 rounded-[24px] p-3 sm:rounded-[28px] sm:p-6" aria-label="Example saving swap">
       <div className="rounded-[18px] bg-white/5 p-4">
         <div className="text-sm text-muted">You pay</div>
-        <div className="mt-1 flex items-center justify-between">
-          <span className="font-mono text-3xl text-bright">2,500.00</span>
-          <span className="pill bg-white/10 px-3 py-1.5 text-sm font-semibold text-bright">mEURC</span>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span className="min-w-0 font-mono text-2xl text-bright sm:text-3xl">2,500.00</span>
+          <span className="pill shrink-0 bg-white/10 px-3 py-1.5 text-sm font-semibold text-bright">mEURC</span>
         </div>
       </div>
       <div className="rounded-[18px] bg-white/5 p-4">
         <div className="text-sm text-muted">You receive</div>
-        <div className="mt-1 flex items-center justify-between">
-          <span className="font-mono text-3xl text-bright">2,637.79</span>
-          <span className="pill bg-white/10 px-3 py-1.5 text-sm font-semibold text-bright">mUSDC</span>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <span className="min-w-0 font-mono text-2xl text-bright sm:text-3xl">2,637.79</span>
+          <span className="pill shrink-0 bg-white/10 px-3 py-1.5 text-sm font-semibold text-bright">mUSDC</span>
         </div>
       </div>
-      <div className="flex flex-col gap-2 rounded-[18px] border border-pink/40 p-4 text-[15px]">
+      <div className="flex flex-col gap-2 rounded-[18px] border border-pink/40 p-3.5 text-[15px] sm:p-4">
         <div className="flex justify-between gap-3">
           <span className="text-bright">{`+${f(50)} → S&P 500 & Nasdaq`}</span>
           <span className="font-mono text-muted">2%</span>
@@ -107,7 +107,7 @@ const steps = [
 
 export function Home() {
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-5 pb-20 pt-12 md:px-8 md:pt-16">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-16 px-4 pb-20 pt-10 sm:px-5 md:px-8 md:pt-16">
       <section className="grid grid-cols-1 items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-6">
           <span className="font-mono text-xs uppercase tracking-[2px] text-pink">A Uniswap v4 hook · testnet</span>

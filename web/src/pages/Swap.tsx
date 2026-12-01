@@ -48,6 +48,9 @@ const SAVING_GAS = 1_500_000n;
 const fmt = (v: bigint, decimals: number, digits = 2) =>
   Number(formatUnits(v, decimals)).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+/** Mono amount size that still fits next to the token pill on a 360px phone. */
+const amountSize = (text: string) => (text.length > 9 ? "text-2xl sm:text-4xl" : "text-[28px] sm:text-4xl");
+
 function parseAmount(s: string, decimals: number): bigint {
   try {
     const clean = s.replace(/,/g, "").trim();
@@ -305,8 +308,8 @@ export function Swap() {
 
   // -------------------------------------------------------------- view
   return (
-    <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-5 pb-20 pt-10 md:grid-cols-2 md:px-8 md:pt-12">
-      <section aria-label="Swap" className="card flex min-w-0 flex-col gap-3 rounded-[28px] p-5 md:p-6">
+    <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-3 pb-20 pt-6 sm:px-5 sm:pt-10 md:grid-cols-2 md:px-8 md:pt-12">
+      <section aria-label="Swap" className="card flex min-w-0 flex-col gap-3 rounded-[24px] p-3 sm:rounded-[28px] sm:p-5 md:p-6">
         <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-[14px] bg-white/5 p-1">
           {pairs.map((p) => (
             <button
@@ -322,7 +325,7 @@ export function Swap() {
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 rounded-[20px] bg-white/5 px-5 py-4">
+        <div className="flex flex-col gap-2 rounded-[20px] bg-white/5 px-4 py-4 sm:px-5">
           <label htmlFor="payin" className="text-sm text-muted">
             You pay
           </label>
@@ -332,9 +335,9 @@ export function Swap() {
               inputMode="decimal"
               value={amountStr}
               onChange={(e) => setAmountStr(e.target.value.replace(/[^0-9.,]/g, ""))}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-3xl text-bright outline-none sm:text-4xl"
+              className={`min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-bright outline-none ${amountSize(amountStr)}`}
             />
-            <span className="pill bg-white/10 px-3.5 py-2 font-semibold text-bright">{inInfo.symbol}</span>
+            <span className="pill shrink-0 bg-white/10 px-3 py-2 font-semibold text-bright sm:px-3.5">{inInfo.symbol}</span>
           </div>
           {noTokens ? (
             <div className="mt-2 flex flex-col gap-2 rounded-2xl border border-dashed border-warn/60 bg-warn/5 p-4">
@@ -360,13 +363,24 @@ export function Swap() {
           ↓
         </button>
 
-        <div className="flex flex-col gap-2 rounded-[20px] bg-white/5 px-5 py-4">
+        <div className="flex flex-col gap-2 rounded-[20px] bg-white/5 px-4 py-4 sm:px-5">
           <span className="text-sm text-muted">You receive</span>
           <div className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate font-mono text-3xl text-bright sm:text-4xl">
-              {quote.data !== undefined ? `≈ ${fmt(quote.data, outInfo.decimals, outInfo.decimals > 6 ? 4 : 2)}` : amountIn > 0n ? "…" : "0.00"}
+            <span
+              className={`min-w-0 font-mono leading-tight text-bright ${amountSize(quote.data !== undefined ? fmt(quote.data, outInfo.decimals) : "")}`}
+            >
+              {quote.data !== undefined ? (
+                <>
+                  <span className="mr-1.5 text-lg text-dim sm:text-2xl">≈</span>
+                  {fmt(quote.data, outInfo.decimals, outInfo.decimals > 6 ? 4 : 2)}
+                </>
+              ) : amountIn > 0n ? (
+                "…"
+              ) : (
+                "0.00"
+              )}
             </span>
-            <span className="pill bg-white/10 px-3.5 py-2 font-semibold text-bright">{outInfo.symbol}</span>
+            <span className="pill shrink-0 bg-white/10 px-3 py-2 font-semibold text-bright sm:px-3.5">{outInfo.symbol}</span>
           </div>
           {saveOn && (
             <span className="self-start rounded-full border border-good/35 bg-good/10 px-3 py-1.5 text-[13px] text-good">
