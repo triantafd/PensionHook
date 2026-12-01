@@ -72,7 +72,8 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 - [x] **First: break the frontend into sub-features + mockups of the 5 screens + decide how the demo is presented** (reminder above). Mockups + user stories: [design canvas](https://claude.ai/artifact/RSFKXBvPqrGyL361BiVWuZ); decisions below; demo script in `docs/PensionHook.en.md`
 
-- [ ] Ponder indexer on hook + vault events, Postgres, deployed on Railway
+- [x] Ponder indexer on hook, vault, registry, clock and the hooked pools' swaps + REST API (`/totals`, `/latest`, `/me`, `/funds`, `/lp`), tested end to end on Anvil (see `indexer/README.md`)
+- [ ] Indexer deployed on Railway with Postgres (`PONDER_START_BLOCK` = deploy block)
 - [ ] Screen 1 — Home: totals, members, cashback, live counter
 - [ ] Screen 2 — Onboarding: wallet, mock KYC, retirement year, contribution already on (US1)
 - [ ] Screen 3 — Swap: preview of contribution, ETFs bought, cashback, “a bank would take ~€50” (US4, FR11)
@@ -88,6 +89,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 
 ## Phase 5 — Demo
 
+- [ ] **Realign the hooked pools to the oracle price before each demo run** (swap back mUSDC → mEURC / mETH) and add liquidity to the mEURC/mUSDC pool. Found while testing the indexer: two €2,500 swaps in the same direction move the pool >1% from the feed, so the hook's conversion hits its 1% slippage guard and the saving is kept in cash (`ConversionFailed`, works as designed) instead of buying S&P 500 / Nasdaq. Part of the seed / reset script and the demo API
 - [ ] Script that seeds the demo state (wallet A: Maria, member · wallet B: bot, non-member) **plus 2–3 more members in Fund 2071**, so the early-withdrawal penalty visibly stays with someone; optional: a Fund 2030 member who withdraws after "+5 years" with no penalty; a reset so the demo can be replayed
 - [ ] "Fly into the piggy bank" animation after a saving swap (polish, after the success card works)
 - [ ] Rehearse the 7-step demo script (3–3.5 min)
@@ -95,7 +97,6 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Fill placeholders in the pitch deck (team name, members, repo, demo URL)
 - [ ] Cut the pitch deck to the allowed talk time
 - [ ] Timed rehearsal of the full pitch
-- [ ] Last step (optional): add liquidity to the mEURC/mUSDC pool (now $1M per side, ~0.26% price impact on a €2,500 swap) so demo numbers sit closer to the clean 1.08 rate; re-check the Swap screen numbers
 
 ## After the hackathon
 
