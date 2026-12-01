@@ -85,7 +85,7 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Swap in two steps: **Review** (summary) → **Confirm**, then a waiting panel (Approve first time → Sign saving → swap + invest in one transaction) and a success card ticked from the receipt events (saved, cashback, S&P 500, Nasdaq) with the explorer link; badge "✓ Same rate as a normal swap"
 - [ ] "Get test tokens" on the Swap screen, shown only when the balance is 0 (`MockToken.faucet`)
 - [ ] Estimate defaults to **10%** (S&P 500 historical average, nominal) with 10% / 6% / 4% presets, "not a guarantee" and a small "≈ in today's money" line
-- [ ] Deploy web to Vercel
+- [x] Deploy web to Vercel: https://pension-hook.vercel.app (root `web`, auto-deploy on push)
 
 ## Phase 5 — Demo
 
