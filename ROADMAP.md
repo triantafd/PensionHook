@@ -100,24 +100,35 @@ These need the team, not code. Each line has a proposal: confirm it or change it
 - [ ] Cut the pitch deck to the allowed talk time
 - [ ] Timed rehearsal of the full pitch
 
-## Hackathon: ETHGlobal Agentic Markets (online, 3–10 Dec 2026), Continuity Track
+## Hackathon: ETHGlobal Agentic Markets (online), Continuity Track
 
-Target: Uniswap Foundation "Build with Uniswap" ($2,000, Continuity Track only). Everything up to the `pre-hackathon` tag is pre-existing work; new features are built 3–10 Dec only.
+Hacking: **Thu 3 Dec 19:00 → Sun 6 Dec 19:00** (local time, ~72 h). Async judging from Sun 22:00; live judging Mon 7 Dec 19:00 (keep the evening free).
+Target: Uniswap Foundation "Build with Uniswap" ($2,000, Continuity Track only). Everything up to the `pre-hackathon` tag is pre-existing work, disclosed in the README; all new code is written during the event.
 
-Before 3 Dec (no new features):
-- [ ] Register, choose the Continuity Track, read the Continuity and submission rules (video length, deadline and timezone)
-- [x] Scan git history for secrets before going public (clean: only pool ids and Anvil's public default key)
-- [ ] Make the repo public
-- [ ] Decide the hackathon feature(s) (agent angle for "Agentic Markets")
-- [ ] Tag `pre-hackathon` on the last commit before 3 Dec; README section "Built before / built during the hackathon"
+New features (decided 2 Dec):
+1. **Fund-manager agent** (main): keeps every retirement-year fund on its glide path and invests idle cash. Contract: bounded `rebalance` in the vault, callable only by the registered agent, only toward the target, only through Uniswap pools with the oracle guard, never out of the vault, rate-limited, pausable. Agent (TypeScript): watches funds and pools, splits trades so each moves the pool < ~0.5% (TWAP-style, with pauses), waits when the pool is off the oracle, realigns pools, explains every decision in a log. "Run the fund manager now" for the demo.
+2. **Agent mandates** (if they make it): an owner allows an agent once (max %, own fund, daily volume, expiry, revocable); the hook accepts save intents signed by the agent for the owner; the agent swaps its own funds, the saving goes to the owner. Decision point **Fri 18:00**: tests green → in the deploy; otherwise left out.
 
-3–10 Dec:
-- [ ] Build the new feature(s), small regular commits
-- [ ] `FEEDBACK.md` (Uniswap developer feedback) + submit https://developers.uniswap.org/hackathon-feedback with its link
-- [ ] README points to the hook's contracts and lines (beforeSwap, afterSwap, nested swaps, vault)
-- [ ] Demo video (Maria: join → saving swap → my pension → jump to her year → withdraw with no penalty), 2–3 slides at start and end
-- [ ] ETHGlobal project page: description, how it's made, live site + repo links, select the Uniswap prize
-- [ ] `demo.ts all` before recording; `demo.ts reset` between takes
+Before Thu 19:00 (no code):
+- [x] Register, Continuity Track (application sent, waiting for approval)
+- [x] Scan git history for secrets (clean) and make the repo public
+- [x] Decide the hackathon features (above)
+- [ ] Mockups: fund manager on The fund + My pension, "Your agents" card and "Allow an agent" dialog, mobile
+- [ ] Technical spec in the doc: vault/hook functions, events and limits; agent algorithm; indexer additions
+- [ ] Video script (~3 min), minute by minute
+- [ ] README "Built before the hackathon" (code, deploys, and the pre-made design and spec), tag `pre-hackathon`
+- [ ] After approval: Discord + 0.005 ETH deposit from a personal wallet (not the deployer)
+- [ ] Thu 16:00 Uniswap workshop
+
+Thu 19:00 → Sun 19:00:
+- [ ] Thu night → Fri noon: vault `rebalance` + mandates in the hook, Foundry tests (bounds and abuse cases)
+- [ ] Fri 18:00 decision on mandates; Fri evening: one fresh deploy (clean totals) + verify, `npm run gen`, Railway `PONDER_START_BLOCK`
+- [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
+- [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link
+- [ ] Sun morning: record the video (`demo.ts reset` between takes); ETHGlobal project page; select the Uniswap prize
+- [ ] **Submit by Sun ~15:00** (4 h buffer)
+
+Later, from the design talk: rebalance with new deposits first (no selling), netting between funds.
 
 ## After the hackathon
 
