@@ -113,8 +113,8 @@ Before Thu 19:00 (no code):
 - [x] Register, Continuity Track (application sent, waiting for approval)
 - [x] Scan git history for secrets (clean) and make the repo public
 - [x] Decide the hackathon features (above)
-- [ ] Mockups: fund manager on The fund + My pension, "Your agents" card and "Allow an agent" dialog, mobile
-- [ ] Technical spec in the doc: vault/hook functions, events and limits; agent algorithm; indexer additions
+- [x] Mockups: fund manager on The fund + My pension, "Your agents" card and "Allow an agent" dialog, mobile (canvas row 6)
+- [x] Technical spec: [docs/hackathon-spec.md](docs/hackathon-spec.md) (vault `rebalance` + `FundRouter`, the overweight → underweight rule, agent algorithm, mandates in the hook, indexer, tests, deploy)
 - [ ] Video script (~3 min), minute by minute
 - [ ] README "Built before the hackathon" (code, deploys, and the pre-made design and spec), tag `pre-hackathon`
 - [ ] After approval: Discord + 0.005 ETH deposit from a personal wallet (not the deployer)
