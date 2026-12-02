@@ -115,7 +115,8 @@ Before Thu 19:00 (no code):
 - [x] Decide the hackathon features (above)
 - [x] Mockups: fund manager on The fund + My pension, "Your agents" card and "Allow an agent" dialog, mobile (canvas row 6)
 - [x] Technical spec: [docs/hackathon-spec.md](docs/hackathon-spec.md) (vault `rebalance` + `FundRouter`, the overweight → underweight rule, agent algorithm, mandates in the hook, indexer, tests, deploy)
-- [ ] Video script (~3 min), minute by minute
+- [x] Video script (~3 min): [docs/video-script.md](docs/video-script.md)
+- [x] Baseline check before kickoff (2 Dec): 73 tests green, deploy + seed + indexer on Anvil, web and indexer builds
 - [ ] README "Built before the hackathon" (code, deploys, and the pre-made design and spec), tag `pre-hackathon`
 - [ ] After approval: Discord + 0.005 ETH deposit from a personal wallet (not the deployer)
 - [ ] Thu 16:00 Uniswap workshop
