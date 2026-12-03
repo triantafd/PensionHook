@@ -23,6 +23,8 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import {PensionHook} from "../src/PensionHook.sol";
 import {PensionVault} from "../src/PensionVault.sol";
+import {FundRouter} from "../src/FundRouter.sol";
+import {IFundRouter} from "../src/interfaces/IFundRouter.sol";
 import {GlidePath} from "../src/GlidePath.sol";
 import {DemoClock} from "../src/DemoClock.sol";
 import {MemberRegistry} from "../src/MemberRegistry.sol";
@@ -70,6 +72,8 @@ contract DeploySwapToRetire is Script {
     PensionVault vault;
     MemberRegistry registry;
     PensionHook hook;
+    FundRouter fundRouter;
+    address fundManager;
 
     PoolKey eurPool;
     PoolKey ethPool;
@@ -87,6 +91,7 @@ contract DeploySwapToRetire is Script {
         _pension();
         _hook();
         _pools();
+        _fundManager();
         vm.stopBroadcast();
 
         _write();
@@ -163,6 +168,20 @@ contract DeploySwapToRetire is Script {
         _initAndAdd(ethPool);
     }
 
+    /// @dev Fund manager (agent): router through the four pools, 60 s cooldown for the demo.
+    /// FUND_MANAGER_ADDRESS is the agent's own testnet wallet (public address only); unset = no manager yet.
+    function _fundManager() internal {
+        fundRouter = new FundRouter(manager, address(vault), _c(mUSDC), deployer);
+        fundRouter.setPool(_c(mEURC), eurPool);
+        fundRouter.setPool(_c(mETH), ethPool);
+        fundRouter.setPool(_c(mSPY), spyPool);
+        fundRouter.setPool(_c(mQQQ), qqqPool);
+        vault.setFundManagerConfig(glide, IFundRouter(address(fundRouter)), _c(mUSDC), _c(mSPY), _c(mQQQ));
+        vault.setRebalanceParams(60, 100);
+        fundManager = vm.envOr("FUND_MANAGER_ADDRESS", address(0));
+        if (fundManager != address(0)) vault.setManager(fundManager);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     function _c(MockToken t) internal pure returns (Currency) {
@@ -208,6 +227,8 @@ contract DeploySwapToRetire is Script {
         vm.serializeAddress(o, "memberRegistry", address(registry));
         vm.serializeAddress(o, "glidePath", address(glide));
         vm.serializeAddress(o, "demoClock", address(clock));
+        vm.serializeAddress(o, "fundRouter", address(fundRouter));
+        vm.serializeAddress(o, "fundManager", fundManager);
         vm.serializeAddress(o, "mUSDC", address(mUSDC));
         vm.serializeAddress(o, "mEURC", address(mEURC));
         vm.serializeAddress(o, "mSPY", address(mSPY));
