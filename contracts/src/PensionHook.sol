@@ -6,6 +6,7 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
@@ -17,7 +18,11 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {BeforeSwapDelta, BeforeSwapDeltaLibrary, toBeforeSwapDelta} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
+import {
+    BeforeSwapDelta,
+    BeforeSwapDeltaLibrary,
+    toBeforeSwapDelta
+} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 
 import {PensionVault} from "./PensionVault.sol";
@@ -102,6 +107,18 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
     mapping(PoolId => PoolConfig) public poolConfig;
     mapping(address user => mapping(uint256 nonce => bool)) public nonceUsed;
 
+    /// @notice A standing order: `agent` may sign save intents for the owner, within these limits.
+    struct Mandate {
+        uint16 maxBps; // highest contribution the agent may sign
+        uint16 vintage; // the owner's fund; the agent cannot change it
+        uint64 expiry;
+        uint128 dailyVolumeUsd; // swap volume (USD, 1e18) per demo-clock day that may save
+        uint32 day; // day of `usedUsd` (clock time / 1 day)
+        uint128 usedUsd;
+    }
+
+    mapping(address owner => mapping(address agent => Mandate)) public mandates;
+
     // ---------------------------------------------------------------- events (FR10)
 
     event Contributed(
@@ -116,6 +133,16 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
     event EtfPoolsSet(PoolId spyPool, PoolId qqqPool);
     event RegistrySet(address registry);
     event MaxSlippageSet(uint16 bps);
+    event MandateSet(
+        address indexed owner,
+        address indexed agent,
+        uint16 maxBps,
+        uint16 vintage,
+        uint128 dailyVolumeUsd,
+        uint64 expiry
+    );
+    event MandateRevoked(address indexed owner, address indexed agent);
+    event AgentSaved(address indexed owner, address indexed agent, uint256 swapVolumeUsd);
 
     // Reasons for SaveSkipped (the swap still goes through as a normal swap)
     uint8 internal constant SKIP_EXPIRED = 1;
@@ -123,6 +150,8 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
     uint8 internal constant SKIP_BAD_PARAMS = 3;
     uint8 internal constant SKIP_BAD_SIGNATURE = 4;
     uint8 internal constant SKIP_UNSUPPORTED_ASSET = 5;
+    uint8 internal constant SKIP_NO_MANDATE = 6; // signed by someone without a live mandate from the user
+    uint8 internal constant SKIP_MANDATE_LIMIT = 7; // over maxBps, wrong fund or over the daily volume
 
     // ---------------------------------------------------------------- errors
 
@@ -196,6 +225,39 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
         emit MaxSlippageSet(bps);
     }
 
+    // ---------------------------------------------------------------- mandates (agents saving for an owner)
+
+    /// @notice Allow `agent` to sign save intents for you. The agent swaps its own tokens; what it saves
+    /// (and any cashback) goes to your pension, in `vintage` only, at most `maxBps` of each swap and
+    /// `dailyVolumeUsd` of swap volume per day, until `expiry`. Replaces an existing mandate for the agent.
+    function setMandate(address agent, uint16 maxBps, uint16 vintage, uint128 dailyVolumeUsd, uint64 expiry) external {
+        if (agent == address(0) || agent == msg.sender || maxBps == 0 || maxBps > MAX_CONTRIBUTION_BPS) {
+            revert InvalidConfig();
+        }
+        if (vintage < MIN_VINTAGE || vintage > MAX_VINTAGE || expiry <= block.timestamp) revert InvalidConfig();
+        mandates[msg.sender][agent] = Mandate(maxBps, vintage, expiry, dailyVolumeUsd, 0, 0);
+        emit MandateSet(msg.sender, agent, maxBps, vintage, dailyVolumeUsd, expiry);
+    }
+
+    function revokeMandate(address agent) external {
+        delete mandates[msg.sender][agent];
+        emit MandateRevoked(msg.sender, agent);
+    }
+
+    /// @dev Checks an agent-signed save against the owner's mandate and records the volume. Never reverts.
+    function _useMandate(SaveIntent memory s, address agent, uint256 bps, uint256 volumeUsd) internal returns (bool) {
+        Mandate storage m = mandates[s.user][agent];
+        uint32 today = uint32(clock.time() / 1 days);
+        uint256 used = m.day == today ? m.usedUsd : 0;
+        if (bps > m.maxBps || s.vintage != m.vintage || used + volumeUsd > m.dailyVolumeUsd) {
+            emit SaveSkipped(s.user, SKIP_MANDATE_LIMIT);
+            return false;
+        }
+        (m.day, m.usedUsd) = (today, uint128(used + volumeUsd));
+        emit AgentSaved(s.user, agent, volumeUsd);
+        return true;
+    }
+
     // ---------------------------------------------------------------- EIP-712 helpers
 
     function hashSaveIntent(SaveIntent memory s) public view returns (bytes32) {
@@ -247,36 +309,41 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
             return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
         }
 
-        (bool ok, SaveIntent memory s) = _validIntent(hookData);
+        (bool ok, SaveIntent memory s, address agent) = _validIntent(hookData);
         if (!ok) return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
 
-        (uint256 taken, uint24 lpFee) = _save(key, params, s, cfg);
+        (uint256 taken, uint24 lpFee) = _save(key, params, s, cfg, agent);
         if (taken == 0) return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, normalFee);
 
         // Positive specified delta: the hook takes `taken` of the input; the swapper still pays the full
         // amountIn and the pool swaps amountIn - taken at the normal price.
-        return (
-            this.beforeSwap.selector,
-            toBeforeSwapDelta(int128(int256(taken)), 0),
-            lpFee | LPFeeLibrary.OVERRIDE_FEE_FLAG
-        );
+        return
+            (
+                this.beforeSwap.selector,
+                toBeforeSwapDelta(int128(int256(taken)), 0),
+                lpFee | LPFeeLibrary.OVERRIDE_FEE_FLAG
+            );
     }
 
     /// @dev Computes contribution + cashback for a valid intent and hands them to afterSwap.
-    function _save(PoolKey calldata key, SwapParams calldata params, SaveIntent memory s, PoolConfig memory cfg)
-        internal
-        returns (uint256 taken, uint24 lpFee)
-    {
+    function _save(
+        PoolKey calldata key,
+        SwapParams calldata params,
+        SaveIntent memory s,
+        PoolConfig memory cfg,
+        address agent
+    ) internal returns (uint256 taken, uint24 lpFee) {
         lpFee = cfg.baseFee;
         Currency input = params.zeroForOne ? key.currency0 : key.currency1;
         if (!vault.isAsset(input)) {
             emit SaveSkipped(s.user, SKIP_UNSUPPORTED_ASSET);
             return (0, lpFee);
         }
-        nonceUsed[s.user][s.nonce] = true;
-
         uint256 amountIn = uint256(-params.amountSpecified);
         uint256 bps = s.contributionBps == USE_DEFAULT ? cfg.defaultContributionBps : s.contributionBps;
+        if (agent != address(0) && !_useMandate(s, agent, bps, vault.valueOf(input, amountIn))) return (0, lpFee);
+        nonceUsed[s.user][s.nonce] = true;
+
         uint256 contribution = amountIn * bps / BPS;
         uint256 cashback;
         (cashback, lpFee) = _cashback(s.user, input, amountIn, contribution, cfg);
@@ -290,29 +357,46 @@ contract PensionHook is BaseHook, EIP712, Ownable2Step {
         _tstore(T_CASHBACK, cashback);
     }
 
-    /// @dev Decodes and checks hookData without ever reverting.
-    function _validIntent(bytes calldata hookData) internal returns (bool, SaveIntent memory s) {
+    /// @dev Decodes and checks hookData without ever reverting. Valid if signed by the user (EOA or
+    /// ERC-1271), or by an agent holding a live mandate from the user (`agent` returned, limits checked
+    /// in `_save` once the swap size is known).
+    function _validIntent(bytes calldata hookData) internal returns (bool, SaveIntent memory s, address agent) {
         bytes memory sig;
         try this.decodeHookData(hookData) returns (SaveIntent memory s_, bytes memory sig_) {
             (s, sig) = (s_, sig_);
         } catch {
             emit SaveSkipped(address(0), SKIP_BAD_PARAMS);
-            return (false, s);
+            return (false, s, agent);
         }
         uint8 reason;
-        if (s.deadline < block.timestamp) reason = SKIP_EXPIRED;
-        else if (nonceUsed[s.user][s.nonce]) reason = SKIP_NONCE;
-        else if (
+        if (s.deadline < block.timestamp) {
+            reason = SKIP_EXPIRED;
+        } else if (nonceUsed[s.user][s.nonce]) {
+            reason = SKIP_NONCE;
+        } else if (
             (s.contributionBps > MAX_CONTRIBUTION_BPS && s.contributionBps != USE_DEFAULT) || s.vintage < MIN_VINTAGE
                 || s.vintage > MAX_VINTAGE || s.user == address(0)
-        ) reason = SKIP_BAD_PARAMS;
-        else if (!SignatureChecker.isValidSignatureNow(s.user, hashSaveIntent(s), sig)) reason = SKIP_BAD_SIGNATURE;
+        ) {
+            reason = SKIP_BAD_PARAMS;
+        } else if (!SignatureChecker.isValidSignatureNow(s.user, hashSaveIntent(s), sig)) {
+            (agent, reason) = _mandateSigner(s, sig);
+        }
 
         if (reason != 0) {
             emit SaveSkipped(s.user, reason);
-            return (false, s);
+            return (false, s, address(0));
         }
-        return (true, s);
+        return (true, s, agent);
+    }
+
+    /// @dev The signer of a save the user did not sign, if it holds a live mandate from the user.
+    function _mandateSigner(SaveIntent memory s, bytes memory sig) internal view returns (address, uint8) {
+        (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecover(hashSaveIntent(s), sig);
+        if (err != ECDSA.RecoverError.NoError || signer == address(0)) return (address(0), SKIP_BAD_SIGNATURE);
+        uint64 expiry = mandates[s.user][signer].expiry;
+        if (expiry == 0) return (address(0), SKIP_BAD_SIGNATURE);
+        if (expiry < block.timestamp) return (address(0), SKIP_NO_MANDATE);
+        return (signer, 0);
     }
 
     /// @dev Cashback (FR5, FR6): for verified members with a contribution, the LP fee drops from
