@@ -117,12 +117,13 @@ Before Thu 19:00 (no code):
 - [x] Technical spec: [docs/hackathon-spec.md](docs/hackathon-spec.md) (vault `rebalance` + `FundRouter`, the overweight → underweight rule, agent algorithm, mandates in the hook, indexer, tests, deploy)
 - [x] Video script (~3 min): [docs/video-script.md](docs/video-script.md)
 - [x] Baseline check before kickoff (2 Dec): 73 tests green, deploy + seed + indexer on Anvil, web and indexer builds
-- [ ] README "Built before the hackathon" (code, deploys, and the pre-made design and spec), tag `pre-hackathon`
+- [x] README "Built before the hackathon" (code, deploys, and the pre-made design and spec), tag `pre-hackathon`
 - [ ] After approval: Discord + 0.005 ETH deposit from a personal wallet (not the deployer)
 - [ ] Thu 16:00 Uniswap workshop
 
 Thu 19:00 → Sun 19:00:
-- [ ] Thu night → Fri noon: vault `rebalance` + mandates in the hook, Foundry tests (bounds and abuse cases)
+- [x] Thu night: vault `rebalance` + `FundRouter` + deploy wiring, Foundry tests (16 bounds and abuse cases, invariants with rebalances): 90 tests green
+- [ ] Fri noon: mandates in the hook, Foundry tests
 - [ ] Fri 18:00 decision on mandates; Fri evening: one fresh deploy (clean totals) + verify, `npm run gen`, Railway `PONDER_START_BLOCK`
 - [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
 - [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link

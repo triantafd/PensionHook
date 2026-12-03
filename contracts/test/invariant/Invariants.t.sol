@@ -6,6 +6,8 @@ import {Fixture} from "../utils/Fixture.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PensionVault} from "../../src/PensionVault.sol";
+import {FundRouter} from "../../src/FundRouter.sol";
+import {IFundRouter} from "../../src/interfaces/IFundRouter.sol";
 
 /// @notice Drives the whole system: signed saves by three members (two vintages), plain swaps by a
 /// bot that move prices, withdrawals, oracle moves and the demo clock.
@@ -17,6 +19,9 @@ contract Handler is Fixture {
 
     uint256 public saves;
     uint256 public withdrawals;
+    uint256 public rebalances;
+    FundRouter public router;
+    address internal agent = makeAddr("agent");
 
     constructor() {
         setUpFixture();
@@ -27,6 +32,41 @@ contract Handler is Fixture {
         }
         registry.verify(users[0], 2071);
         registry.verify(users[1], 2030);
+
+        router = new FundRouter(manager, address(vault), USDC, address(this));
+        router.setPool(EURC, eurPool);
+        router.setPool(ETH, ethPool);
+        router.setPool(SPY, spyPool);
+        router.setPool(QQQ, qqqPool);
+        vault.setFundManagerConfig(glide, IFundRouter(address(router)), USDC, SPY, QQQ);
+        vault.setManager(agent);
+        vault.setRebalanceParams(0, 100);
+    }
+
+    /// The fund manager sells part of the most overweight asset for the most underweight one.
+    function rebalance(uint256 v, uint256 frac) external {
+        uint16 vintage = vintages[v % 2];
+        (Currency sell, Currency buy, uint256 maxValue) = _pick(vintage);
+        if (sell == buy || maxValue == 0) return;
+        uint256 amount = vault.amountForValue(sell, maxValue * bound(frac, 1, 1000) / 1000);
+        if (amount == 0) return;
+        vm.prank(agent);
+        try vault.rebalance(vintage, sell, buy, amount, "fuzz") {
+            rebalances++;
+        } catch {}
+    }
+
+    function _pick(uint16 vintage) internal view returns (Currency sell, Currency buy, uint256 maxValue) {
+        (Currency[] memory cs, uint256[] memory values, uint256[] memory targets, uint256 nav) =
+            vault.allocation(vintage);
+        if (nav == 0) return (sell, buy, 0);
+        (uint256 maxEx, uint256 maxSh) = (0, 0);
+        for (uint256 i; i < cs.length; ++i) {
+            uint256 t = nav * targets[i] / 10_000;
+            if (values[i] > t && values[i] - t > maxEx) (sell, maxEx) = (cs[i], values[i] - t);
+            if (t > values[i] && t - values[i] > maxSh) (buy, maxSh) = (cs[i], t - values[i]);
+        }
+        maxValue = maxEx < maxSh ? maxEx : maxSh;
     }
 
     function save(uint256 who, uint256 amount, uint256 v, uint8 kind) external {
@@ -85,12 +125,13 @@ contract InvariantsTest is Test {
     function setUp() public {
         h = new Handler();
         vault = h.vaultAddr();
-        bytes4[] memory selectors = new bytes4[](5);
+        bytes4[] memory selectors = new bytes4[](6);
         selectors[0] = Handler.save.selector;
         selectors[1] = Handler.botSwap.selector;
         selectors[2] = Handler.withdraw.selector;
         selectors[3] = Handler.moveSpyPrice.selector;
         selectors[4] = Handler.advanceClock.selector;
+        selectors[5] = Handler.rebalance.selector;
         targetSelector(FuzzSelector({addr: address(h), selectors: selectors}));
         targetContract(address(h));
     }
@@ -130,6 +171,14 @@ contract InvariantsTest is Test {
         for (uint256 a; a < assets.length; ++a) {
             uint256 sum = vault.holdings(h.vintageAt(0), assets[a]) + vault.holdings(h.vintageAt(1), assets[a]);
             assertEq(assets[a].balanceOf(address(vault)), sum);
+        }
+    }
+
+    /// The fund router never keeps funds between calls.
+    function invariant_routerHoldsNothing() public view {
+        Currency[] memory assets = vault.assets();
+        for (uint256 a; a < assets.length; ++a) {
+            assertEq(assets[a].balanceOf(address(h.router())), 0);
         }
     }
 
