@@ -103,13 +103,21 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
     if (ok) {
       setOpen(false);
       setEditing(null);
+      setTrade(null);
+      setPlan(null);
     }
   }
 
-  const revoke = (a: string) =>
-    write(`revoke:${a}`, () =>
+  const revoke = async (a: string) => {
+    const ok = await write(`revoke:${a}`, () =>
       writeContractAsync({ abi: pensionHookAbi, address: deployment.pensionHook, functionName: "revokeMandate", args: [a as Address], chainId: chain.id }),
     );
+    // The last trade's result and any pending plan belonged to the old mandate.
+    if (ok) {
+      setTrade(null);
+      setPlan(null);
+    }
+  };
 
   async function ask() {
     setBusy("ask");
