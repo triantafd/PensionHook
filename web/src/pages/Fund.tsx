@@ -1,11 +1,14 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useReadContracts } from "wagmi";
 
 import { pensionVaultAbi } from "../abis/pensionVaultAbi";
-import { addressUrl, chain, deployment, short } from "../lib/deployment";
+import { demoApi, type FundManagerRun } from "../lib/demoApi";
+import { addressUrl, chain, deployment, short, txUrl } from "../lib/deployment";
 import { useMyFund } from "../lib/fund";
 import { useGlide } from "../lib/glide";
-import { useFunds, useLp, useTotals } from "../lib/indexer";
-import { useMoney } from "../lib/money";
+import { useAgent, useFunds, useLp, useTotals, type Rebalance } from "../lib/indexer";
+import { timeAgo, useMoney } from "../lib/money";
 
 export function Fund() {
   const money = useMoney();
@@ -16,14 +19,22 @@ export function Fund() {
   const mine = useMyFund();
 
   const rows = funds.data?.funds ?? [];
+  const agent = useAgent();
   const values = useReadContracts({
     allowFailure: true,
-    contracts: rows.map(
-      (f) => ({ abi: pensionVaultAbi, address: deployment.pensionVault, functionName: "vintageValue", args: [f.vintage], chainId: chain.id }) as const,
-    ),
-    query: { enabled: rows.length > 0, refetchInterval: 15_000 },
+    contracts: rows.flatMap((f) => [
+      { abi: pensionVaultAbi, address: deployment.pensionVault, functionName: "vintageValue", args: [f.vintage], chainId: chain.id } as const,
+      { abi: pensionVaultAbi, address: deployment.pensionVault, functionName: "equityBps", args: [f.vintage], chainId: chain.id } as const,
+    ]),
+    query: { enabled: rows.length > 0, refetchInterval: 8_000 },
   });
-  const valueOf = (i: number) => values.data?.[i]?.result as bigint | undefined;
+  const valueOf = (i: number) => values.data?.[2 * i]?.result as bigint | undefined;
+  /** Stocks share the fund actually holds now (bps), read from the vault. */
+  const holdsOf = (i: number) => {
+    const r = values.data?.[2 * i + 1]?.result as bigint | undefined;
+    return r === undefined ? undefined : Number(r);
+  };
+  const lastTradeOf = (vintage: number) => agent.data?.log.find((r) => r.vintage === vintage);
   const allValue = rows.reduce((s, _, i) => s + (valueOf(i) ?? 0n), 0n);
   const t = totals.data;
   const saved = t ? BigInt(t.contributedUsd) + BigInt(t.cashbackUsd) : undefined;
@@ -39,6 +50,7 @@ export function Fund() {
     { name: "PensionHook", address: deployment.pensionHook },
     { name: "PensionVault", address: deployment.pensionVault },
     { name: "MemberRegistry", address: deployment.memberRegistry },
+    { name: "FundRouter", address: deployment.fundRouter },
   ];
 
   return (
@@ -55,8 +67,13 @@ export function Fund() {
         <Stat label="Left by early leavers" value={money(t?.leftByLeaversUsd)} sub="stays in the same fund, shared by balance" />
       </section>
 
+      <AgentCard state={agent.data?.state ?? null} last={agent.data?.log[0]} />
+
       <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7">
-        <h2 className="m-0 font-display text-2xl text-bright">Funds by retirement year</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="m-0 font-display text-2xl text-bright">Funds by retirement year</h2>
+          <span className="font-mono text-xs text-dim">demo clock: {glide.thisYear}</span>
+        </div>
         {funds.isError && <p className="m-0 text-sm text-dim">The fund list is offline right now.</p>}
         {rows.length === 0 && funds.isSuccess && <p className="m-0 text-sm text-dim">No savings yet.</p>}
 
@@ -69,8 +86,9 @@ export function Fund() {
                   <th className="px-2 py-2.5 font-medium">Fund</th>
                   <th className="px-2 py-2.5 font-medium">Value</th>
                   <th className="px-2 py-2.5 font-medium">Savers</th>
-                  <th className="w-[34%] px-2 py-2.5 font-medium">Stocks / cash now</th>
-                  <th className="px-2 py-2.5 font-medium">In target year</th>
+                  <th className="w-[28%] px-2 py-2.5 font-medium">Holds now</th>
+                  <th className="px-2 py-2.5 font-medium">Target today</th>
+                  <th className="px-2 py-2.5 font-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,13 +104,12 @@ export function Fund() {
                       <td className="px-2 py-3.5 font-mono text-bright">{money(valueOf(i))}</td>
                       <td className="px-2 py-3.5 text-text">{f.depositors}</td>
                       <td className="px-2 py-3.5">
-                        <MixBar eqBps={eq} spyShare={glide.spyShare} />
-                        <span className="font-mono text-xs text-dim">
-                          {Math.round(eq / 100)} / {100 - Math.round(eq / 100)}
-                        </span>
+                        <MixBar eqBps={holdsOf(i) ?? eq} spyShare={glide.spyShare} />
+                        <span className="font-mono text-xs text-dim">{holdsOf(i) === undefined ? "…" : `${Math.round(holdsOf(i)! / 100)}% stocks`}</span>
                       </td>
-                      <td className="px-2 py-3.5 font-mono text-muted">
-                        {Math.round(glide.end / 100)} / {100 - Math.round(glide.end / 100)}
+                      <td className="px-2 py-3.5 font-mono text-muted">{Math.round(eq / 100)}% stocks</td>
+                      <td className="px-2 py-3.5">
+                        <Status holds={holdsOf(i)} target={eq} last={lastTradeOf(f.vintage)} />
                       </td>
                     </tr>
                   );
@@ -116,10 +133,13 @@ export function Fund() {
                   </span>
                   <span className="font-mono text-bright">{money(valueOf(i))}</span>
                 </div>
-                <MixBar eqBps={eq} spyShare={glide.spyShare} />
-                <span className="text-xs text-dim">
-                  {Math.round(eq / 100)}% stocks now · {Math.round(glide.end / 100)}% in {f.vintage}
-                </span>
+                <MixBar eqBps={holdsOf(i) ?? eq} spyShare={glide.spyShare} />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-dim">
+                  <span>
+                    {holdsOf(i) === undefined ? "…" : `${Math.round(holdsOf(i)! / 100)}%`} stocks now · target {Math.round(eq / 100)}%
+                  </span>
+                  <Status holds={holdsOf(i)} target={eq} last={lastTradeOf(f.vintage)} />
+                </div>
               </div>
             );
           })}
@@ -138,9 +158,14 @@ export function Fund() {
             <span className="h-2.5 w-2.5 rounded-sm bg-cash" />
             Cash
           </span>
-          <span>Mix shown is each fund's target today, from the glide path.</span>
+          <span>Target today comes from the glide path. The fund manager acts when a fund is more than 2% off.</span>
         </div>
       </section>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <AgentLog log={agent.data?.log ?? []} offline={agent.isError} loaded={agent.isSuccess} />
+        <CanCant />
+      </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7">
@@ -223,5 +248,145 @@ function FeeRow({ label, value, pct, color }: { label: string; value: string; pc
         <div className={`h-2 rounded ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+const recent = (r?: Rebalance) => !!r && Date.now() / 1000 - Number(r.timestamp) < 15 * 60;
+
+function Status({ holds, target, last }: { holds?: number; target: number; last?: Rebalance }) {
+  if (holds === undefined) return <span className="text-xs text-dim">…</span>;
+  const drift = Math.abs(holds - target);
+  if (drift <= 200) return <span className="pill whitespace-nowrap bg-good/15 px-2.5 py-1 text-xs text-good">✓ On target</span>;
+  return (
+    <span className="pill whitespace-nowrap bg-pink/15 px-2.5 py-1 text-xs text-pink">
+      Off by {Math.round(drift / 100)}% · {recent(last) ? "rebalancing" : "next run"}
+    </span>
+  );
+}
+
+function AgentCard({ state, last }: { state: { manager: string; paused: boolean; cooldown: number } | null; last?: Rebalance }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [run, setRun] = useState<FundManagerRun | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const running = !!state && state.manager !== "0x0000000000000000000000000000000000000000" && !state.paused;
+
+  async function runNow() {
+    setBusy(true);
+    setError(null);
+    try {
+      setRun(await demoApi.runFundManager());
+      await qc.invalidateQueries();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="m-0 font-display text-2xl text-bright">Fund manager agent</h2>
+          <p className="m-0 text-sm text-muted">
+            <span className={running ? "text-good" : "text-dim"}>● {!state ? "…" : state.paused ? "paused" : running ? "running" : "not set"}</span>
+            {" · "}checks every fund every 10 minutes and keeps it on its glide path
+            {last ? ` · last trade ${timeAgo(last.timestamp)}` : ""}
+          </p>
+        </div>
+        <button type="button" className="pill shrink-0 border border-dashed border-warn/60 bg-warn/10 px-4 py-3 font-mono text-sm font-semibold text-warn disabled:opacity-50" disabled={busy} onClick={runNow}>
+          {busy ? "Checking the funds…" : "Demo: run it now"}
+        </button>
+      </div>
+      {error && <p className="m-0 text-sm text-bad">{error}</p>}
+      {run && (
+        <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm">
+          <span className="text-dim">
+            {run.arbitrage.some((a) => a.swapped)
+              ? "Testnet arbitrage stand-in moved drifted pools back to the oracle price first (on mainnet, arbitrage bots do this)."
+              : "Pools at the oracle price."}
+          </span>
+          {run.funds.length === 0 && <span className="text-muted">No funds with money yet.</span>}
+          {run.funds.map((f) => (
+            <div key={f.vintage} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="font-mono text-bright">{f.vintage}</span>
+              <span className={f.action === "rebalanced" ? "text-pink" : f.action === "on target" ? "text-good" : "text-muted"}>
+                {f.action}
+              </span>
+              <span className="min-w-0 text-muted">{f.note}</span>
+              {f.tx && (
+                <a href={txUrl(f.tx)} target="_blank" rel="noreferrer" className="font-mono text-xs">
+                  tx ↗
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AgentLog({ log, offline, loaded }: { log: Rebalance[]; offline: boolean; loaded: boolean }) {
+  return (
+    <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="m-0 font-display text-2xl text-bright">Agent log</h2>
+        <span className="text-xs text-dim">every trade, with its reason, from the chain</span>
+      </div>
+      {offline && <p className="m-0 text-sm text-dim">The log is offline right now.</p>}
+      {loaded && log.length === 0 && <p className="m-0 text-sm text-dim">No trades yet: every fund is on target.</p>}
+      <ol className="m-0 flex list-none flex-col gap-4 p-0">
+        {log.map((r) => (
+          <li key={r.id} className="flex min-w-0 flex-col gap-1 border-t border-white/[.08] pt-3 first:border-0 first:pt-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <span className="text-[15px] font-semibold text-bright">
+                Fund {r.vintage} · {Math.round(r.equityBpsBefore / 100)}% → {Math.round(r.equityBpsAfter / 100)}% stocks
+              </span>
+              <span className="text-xs text-dim">
+                {timeAgo(r.timestamp)} ·{" "}
+                <a href={txUrl(r.txHash)} target="_blank" rel="noreferrer">
+                  tx ↗
+                </a>
+              </span>
+            </div>
+            <span className="break-words text-sm leading-relaxed text-muted">{r.reason}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function CanCant() {
+  const can = [
+    "Move a fund toward its glide-path target",
+    "Invest cash a saving left waiting (EURC, ETH)",
+    "Trade only through the Uniswap pools, at most 1% from the oracle price",
+  ];
+  const cant = [
+    "Move money out of the vault, or touch anyone's wallet",
+    "Move a fund away from its target, or past it",
+    "Trade a fund more than once per cooldown (60 s in the demo)",
+    "Keep going if the owner pauses it",
+  ];
+  return (
+    <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7">
+      <h2 className="m-0 font-display text-2xl text-bright">What it can and can't do</h2>
+      <p className="m-0 text-sm text-muted">Checked by the vault contract on every trade, not by the agent's own code.</p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+        {can.map((c) => (
+          <li key={c} className="text-text">
+            <span className="text-good">✓</span> {c}
+          </li>
+        ))}
+        {cant.map((c) => (
+          <li key={c} className="text-text">
+            <span className="text-bad">✗</span> {c}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
