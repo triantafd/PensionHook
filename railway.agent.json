@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "web/Dockerfile.agent",
+    "watchPatterns": ["web/api/**", "web/scripts/**", "web/src/abis/**", "web/src/lib/**", "web/src/deployment.gen.ts", "web/Dockerfile.agent", "contracts/deployments/**", "railway.agent.json"]
+  },
+  "deploy": {
+    "startCommand": "npx tsx scripts/agent.ts",
+    "cronSchedule": "*/10 * * * *",
+    "restartPolicyType": "NEVER"
+  }
+}
