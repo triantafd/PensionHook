@@ -129,6 +129,7 @@ Thu 19:00 → Sun 19:00:
 - [x] Fri: agent core (`web/api/_agent.ts`), "Run now" `/api/fund-manager`, `scripts/agent.ts` for the schedule; tested on Anvil (+40 years: two trades, then on target)
 - [x] Fri: first live run on Unichain Sepolia (arbitrage stand-in realigned the ETF pools; Fund 2071 and 2069 rebalanced, part 1 of ~2)
 - [x] Fri: The fund: agent card with "run it now", holds now vs target today with status, agent log with reasons, what it can and can't do, FundRouter in "Check it yourself"
+- [x] Fri: My pension: "on target / off by N%" line from the fund manager, its trades for your fund in Activity
 - [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
 - [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link
 - [ ] Sun morning: record the video (`demo.ts reset` between takes); ETHGlobal project page; select the Uniswap prize

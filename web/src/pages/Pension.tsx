@@ -10,6 +10,7 @@ import { addressUrl, chain, deployment, indexerUrl, txUrl } from "../lib/deploym
 import { demoApi } from "../lib/demoApi";
 import { useMyFund } from "../lib/fund";
 import { useGlide } from "../lib/glide";
+import { useAgent } from "../lib/indexer";
 import { timeAgo, useEurUsd, useMoney, useUnit } from "../lib/money";
 import { eq } from "../lib/swap";
 
@@ -103,6 +104,14 @@ export function Pension() {
   const cashback = bd?.[2] ?? 0n;
   const returns = bd?.[3] ?? 0n;
   const vestedBps = Number(bd?.[5] ?? 0n);
+  const agentLog = useAgent(vintage, 5);
+  type Row = (Activity & { kind: Activity["kind"] }) | { kind: "rebalance"; id: string; txHash: string; timestamp: string; vintage: number; before: number; after: number; reason: string };
+  const merged: Row[] = [
+    ...((activity.data ?? []) as Row[]),
+    ...(agentLog.data?.log ?? []).map(
+      (r) => ({ kind: "rebalance", id: r.id, txHash: r.txHash, timestamp: r.timestamp, vintage: r.vintage, before: r.equityBpsBefore, after: r.equityBpsAfter, reason: r.reason }) as Row,
+    ),
+  ].sort((a, b) => Number(b.timestamp) - Number(a.timestamp));
   const yearsLeft = Math.max(0, vintage - glide.thisYear);
 
   async function moveClock(to: "plus5" | "target") {
@@ -272,6 +281,12 @@ export function Pension() {
                 </div>
               );
             })}
+            <ManagerLine
+              vintage={vintage}
+              holdsBps={ownedTotal > 0n ? Number((owned.filter((m) => isEquity(m.token)).reduce((s, m) => s + m.usd, 0n) * 10_000n) / ownedTotal) : undefined}
+              targetBps={glide.equityBps(vintage)}
+              lastAt={agentLog.data?.log[0]?.timestamp}
+            />
             <MixBars vintage={vintage} glide={glide} />
           </section>
 
@@ -279,8 +294,25 @@ export function Pension() {
             <h2 className="m-0 text-base font-semibold text-bright">Activity</h2>
             {activity.isLoading && <span className="text-sm text-dim">Loading…</span>}
             {activity.isError && <span className="text-sm text-dim">History is offline right now.</span>}
-            {activity.data?.length === 0 && <span className="text-sm text-dim">Nothing yet.</span>}
-            {activity.data?.slice(0, 8).map((a) => (
+            {activity.data?.length === 0 && merged.length === 0 && <span className="text-sm text-dim">Nothing yet.</span>}
+            {merged.slice(0, 8).map((a) =>
+              a.kind === "rebalance" ? (
+                <a
+                  key={a.id}
+                  href={txUrl(a.txHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={a.reason}
+                  className="flex justify-between gap-3 border-b border-white/[.08] pb-2.5 text-sm text-muted no-underline last:border-0 hover:text-bright"
+                >
+                  <span className="min-w-0">
+                    {timeAgo(a.timestamp)} · Fund manager rebalanced Fund {a.vintage}
+                  </span>
+                  <span className="shrink-0 font-mono text-muted">
+                    {Math.round(a.before / 100)}% → {Math.round(a.after / 100)}%
+                  </span>
+                </a>
+              ) : (
               <a
                 key={a.id}
                 href={txUrl(a.txHash)}
@@ -296,7 +328,8 @@ export function Pension() {
                   {a.valueUsd ? (a.kind === "withdrawal" ? `−${money(a.valueUsd)}` : money(a.valueUsd, { sign: true })) : "↗"}
                 </span>
               </a>
-            ))}
+              ),
+            )}
           </section>
       </div>
 
@@ -556,6 +589,30 @@ function Line({ a, b, warn, strong }: { a: string; b: string; warn?: boolean; st
     <div className={`flex justify-between gap-3 ${strong ? "text-base" : "text-sm"}`}>
       <span className="text-muted">{a}</span>
       <span className={`font-mono ${warn ? "text-warn" : strong ? "font-semibold text-bright" : "text-bright"}`}>{b}</span>
+    </div>
+  );
+}
+
+const isEquity = (token: string) =>
+  token.toLowerCase() === deployment.mSPY.toLowerCase() || token.toLowerCase() === deployment.mQQQ.toLowerCase();
+
+/** One line from the fund manager: is this fund where its glide path says it should be? */
+function ManagerLine({ vintage, holdsBps, targetBps, lastAt }: { vintage: number; holdsBps?: number; targetBps: number; lastAt?: string }) {
+  if (holdsBps === undefined) return null;
+  const off = Math.abs(holdsBps - targetBps);
+  const last = lastAt ? ` · last rebalanced ${timeAgo(lastAt)}` : "";
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+      {off <= 200 ? (
+        <span className="pill bg-good/15 px-2.5 py-1 text-good">✓ On target</span>
+      ) : (
+        <span className="pill bg-pink/15 px-2.5 py-1 text-pink">Off by {Math.round(off / 100)}%</span>
+      )}
+      <span className="text-dim">
+        {off <= 200
+          ? `The fund manager keeps Fund ${vintage} on its glide path${last}.`
+          : `The fund manager moves Fund ${vintage} back on its next run${last}.`}
+      </span>
     </div>
   );
 }
