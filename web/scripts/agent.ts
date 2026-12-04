@@ -22,6 +22,7 @@ import { foundry, unichainSepolia } from "viem/chains";
 
 import { makeAgent } from "../api/_agent";
 import { makeDemo, type Deployment } from "../api/_demo";
+import { deployment1301 } from "../src/deployment.gen";
 
 const root = new URL("../../", import.meta.url);
 const fileEnv = existsSync(new URL(".env", root))
@@ -54,7 +55,10 @@ const arg = (name: string) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 
-const d = JSON.parse(readFileSync(new URL(`contracts/deployments/${chain.id}.json`, root), "utf8")) as Deployment;
+// Unichain Sepolia: the generated copy inside web/ (the Railway image only contains web/). Anvil: the deploy output.
+const d = (local
+  ? JSON.parse(readFileSync(new URL(`contracts/deployments/${chain.id}.json`, root), "utf8"))
+  : deployment1301) as unknown as Deployment;
 
 async function main() {
   if (adminKey && !process.argv.includes("--no-arb")) {

@@ -7,7 +7,6 @@ contracts/lib
 contracts/out
 contracts/cache
 contracts/broadcast
-web/dist
-web/.vercel
+web
 presentations
 docs

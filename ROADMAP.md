@@ -131,7 +131,7 @@ Thu 19:00 → Sun 19:00:
 - [x] Fri: The fund: agent card with "run it now", holds now vs target today with status, agent log with reasons, what it can and can't do, FundRouter in "Check it yourself"
 - [x] Fri: My pension: "on target / off by N%" line from the fund manager, its trades for your fund in Activity
 - [x] Fri: mandates UI on My pension ("Your agents": allow, limits, revoke) + demo trading bot (`/api/demo-trader`, signs saves for you under your mandate); tested on Anvil
-- [x] Fri: demo trading bot with its own strategy (DCA €250 per run for each owner who allowed it, stops at the daily limit), tested on Anvil; Railway cron config for both agents (`railway.agent.json`, every 10 min)
+- [x] Fri: demo trading bot with its own strategy (DCA €250 per run for each owner who allowed it, stops at the daily limit), tested on Anvil; Railway cron service for both agents (Root Directory `/web`, `web/Dockerfile`, every 10 min)
 - [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
 - [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link
 - [ ] Sun morning: record the video (`demo.ts reset` between takes); ETHGlobal project page; select the Uniswap prize
