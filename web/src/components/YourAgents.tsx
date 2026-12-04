@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { isAddress, type Address } from "viem";
-import { usePublicClient, useWriteContract } from "wagmi";
+import { usePublicClient, useReadContracts, useWriteContract } from "wagmi";
 
 import { pensionHookAbi } from "../abis/pensionHookAbi";
+import { demoClockAbi } from "../abis/demoClockAbi";
 import { AgentToPiggy } from "./Piggy";
 import { chain, deployment, short, txUrl } from "../lib/deployment";
 import { useMandates, type Mandate } from "../lib/indexer";
@@ -219,6 +220,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
         <AgentRow
           key={m.agent}
           m={m}
+          owner={owner}
           label={isBot(m.agent) ? "Demo trading bot" : short(m.agent)}
           money={money}
           busy={busy}
@@ -315,7 +317,12 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
           </span>
           <span className="text-bad">
             ✗ Saving refused on-chain
-            {trade.skipReason === 7 ? `: ${trade.bps / 100}% is over your mandate's ${trade.mandateBps / 100}% (or today's limit)` : ""} ·{" "}
+            {trade.skipReason === 7
+              ? trade.bps > trade.mandateBps
+                ? `: ${trade.bps / 100}% is over your mandate's ${trade.mandateBps / 100}%`
+                : ": this agent has reached your daily limit (it resets tomorrow)"
+              : ""}{" "}
+            ·{" "}
             <a href={txUrl(trade.hash)} target="_blank" rel="noreferrer">
               tx ↗
             </a>
@@ -331,6 +338,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
 
 function AgentRow({
   m,
+  owner,
   label,
   money,
   busy,
@@ -338,6 +346,7 @@ function AgentRow({
   onTrade,
 }: {
   m: Mandate;
+  owner: Address;
   label: string;
   money: ReturnType<typeof useMoney>;
   busy: string | null;
@@ -345,6 +354,18 @@ function AgentRow({
   onTrade?: () => void;
 }) {
   const until = new Date(Number(m.expiry) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  // Today's use of the daily limit, as the hook counts it (per demo-clock day).
+  const live = useReadContracts({
+    allowFailure: true,
+    contracts: [
+      { abi: pensionHookAbi, address: deployment.pensionHook, functionName: "mandates", args: [owner, m.agent as Address], chainId: chain.id },
+      { abi: demoClockAbi, address: deployment.demoClock, functionName: "time", chainId: chain.id },
+    ],
+    query: { refetchInterval: 10_000 },
+  });
+  const md = live.data?.[0]?.result as readonly [number, number, bigint, bigint, number, bigint] | undefined;
+  const now = live.data?.[1]?.result as bigint | undefined;
+  const usedToday = md && now !== undefined && BigInt(md[4]) === now / 86_400n ? md[5] : 0n;
   return (
     <div className="flex min-w-0 flex-col gap-2 border-t border-white/[.08] pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -361,6 +382,12 @@ function AgentRow({
       <span className="text-[13px] text-muted">
         Up to {m.maxBps / 100}% of each swap · Fund {m.vintage} · {money(m.dailyVolumeUsd)} a day · until {until}
       </span>
+      {md && (
+        <span className={`text-[13px] ${usedToday >= BigInt(m.dailyVolumeUsd) * 95n / 100n ? "text-warn" : "text-dim"}`}>
+          Today: {money(usedToday)} of {money(m.dailyVolumeUsd)} used
+          {usedToday >= BigInt(m.dailyVolumeUsd) * 95n / 100n ? " · savings pause until tomorrow" : ""}
+        </span>
+      )}
       <div className="flex flex-wrap gap-2">
         {onTrade && (
           <button
