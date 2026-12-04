@@ -7,7 +7,7 @@ export const config = { maxDuration: 60 };
 
 /** GET /api/demo-trader: the demo trading bot's address (to allow it in "Your agents"). */
 export async function GET() {
-  return handle(async () => ({ bot: demo().admin }));
+  return handle(async () => ({ bot: demo().trader }));
 }
 
 /**

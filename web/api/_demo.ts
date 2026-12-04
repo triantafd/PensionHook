@@ -51,10 +51,13 @@ function isqrt(n: bigint): bigint {
   return x;
 }
 
-export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey: Hex) {
+export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey: Hex, traderKey?: Hex) {
   const account = privateKeyToAccount(privateKey);
   const pc = createPublicClient({ chain, transport: http(rpcUrl) });
   const wc = createWalletClient({ account, chain, transport: http(rpcUrl) });
+  // Demo trading bot: its own wallet (DEMO_TRADER_PRIVATE_KEY); falls back to the admin if not set.
+  const trader = traderKey ? privateKeyToAccount(traderKey) : account;
+  const twc = traderKey ? createWalletClient({ account: trader, chain, transport: http(rpcUrl) }) : wc;
   const lower = (a: string) => a.toLowerCase();
   const feedOf: Record<string, Address> = {
     [lower(d.mEURC)]: d.feedEURC,
@@ -117,6 +120,7 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
 
   return {
     admin: account.address,
+    trader: trader.address,
     pc,
     wc,
     send,
@@ -167,21 +171,28 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
         abi: pensionHookAbi,
         address: d.pensionHook,
         functionName: "mandates",
-        args: [owner, account.address],
+        args: [owner, trader.address],
       });
       const now = BigInt(Math.floor(Date.now() / 1000));
       if (expiry === 0n || expiry < now) throw new Error("No live mandate for the demo bot. Allow it first.");
       await realign(d.poolEURC_USDC);
 
       const amount = BigInt(Math.round(eur * 100)) * 10n ** 4n; // mEURC has 6 decimals
-      const bal = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [account.address] });
-      if (bal < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "mint", args: [account.address, amount * 10n] } as never);
-      const allowance = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "allowance", args: [account.address, d.swapRouter] });
-      if (allowance < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
+      // The admin tops the bot up with mock EURC (testnet); the bot pays for the swap itself.
+      const bal = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [trader.address] });
+      if (bal < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "mint", args: [trader.address, amount * 20n] } as never);
+      const sendAsBot = async (tx: Parameters<typeof twc.writeContract>[0]) => {
+        const hash = await twc.writeContract(tx);
+        const r = await pc.waitForTransactionReceipt({ hash });
+        if (r.status !== "success") throw new Error(`tx reverted: ${hash}`);
+        return hash;
+      };
+      const allowance = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "allowance", args: [trader.address, d.swapRouter] });
+      if (allowance < amount) await sendAsBot({ abi: mockTokenAbi, address: d.mEURC, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
 
       const bps = Math.min(Number(maxBps), 200);
       const intent = { user: owner, contributionBps: bps, vintage: Number(vintage), deadline: now + 600n, nonce: randomNonce() };
-      const sig = await wc.signTypedData({
+      const sig = await twc.signTypedData({
         domain: { name: "SwapToRetire", version: "1", chainId: chain.id, verifyingContract: d.pensionHook },
         types: saveTypes,
         primaryType: "Save",
@@ -189,7 +200,7 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       });
       const pool = d.poolEURC_USDC;
       const zeroForOne = d.mEURC.toLowerCase() === pool.currency0.toLowerCase();
-      const hash = await send({
+      const hash = await sendAsBot({
         abi: poolSwapTestAbi,
         address: d.swapRouter,
         functionName: "swap",
@@ -201,7 +212,7 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
           encodeHookData(intent, sig),
         ],
       } as never);
-      return { bot: account.address, hash, eur, bps, vintage: Number(vintage) };
+      return { bot: trader.address, hash, eur, bps, vintage: Number(vintage) };
     },
 
     /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */

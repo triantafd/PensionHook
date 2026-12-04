@@ -10,7 +10,7 @@ export function demo() {
   const pk = process.env.DEMO_ADMIN_PRIVATE_KEY as Hex | undefined;
   if (!pk) throw new HttpError(503, "Demo admin is not configured (DEMO_ADMIN_PRIVATE_KEY).");
   const rpc = process.env.DEMO_RPC_URL ?? "https://sepolia.unichain.org";
-  return makeDemo(raw as unknown as Deployment, unichainSepolia, rpc, pk);
+  return makeDemo(raw as unknown as Deployment, unichainSepolia, rpc, pk, process.env.DEMO_TRADER_PRIVATE_KEY as Hex | undefined);
 }
 
 /** The fund manager agent (FUND_MANAGER_PRIVATE_KEY: its own wallet, only allowed to call vault.rebalance). */
