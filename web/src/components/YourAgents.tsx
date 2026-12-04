@@ -301,7 +301,7 @@ export function YourAgents({
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted">
-              Save up to
+              Save up to, per swap
               <select
                 value={pct}
                 onChange={(e) => setPct(Number(e.target.value))}
@@ -309,7 +309,7 @@ export function YourAgents({
               >
                 {[1, 2, 3, 4, 5].map((p) => (
                   <option key={p} value={p}>
-                    {p}% of each swap
+                    {p}%
                   </option>
                 ))}
               </select>
