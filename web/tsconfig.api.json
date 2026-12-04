@@ -14,5 +14,5 @@
     "strict": true,
     "noUnusedLocals": true
   },
-  "include": ["api", "scripts/demo.ts"]
+  "include": ["api", "scripts/demo.ts", "scripts/agent.ts"]
 }

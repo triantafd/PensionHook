@@ -3,6 +3,7 @@ import type { Hex } from "viem";
 
 import { deployment1301 as raw } from "../src/deployment.gen.js";
 import { makeDemo, type Deployment } from "./_demo.js";
+import { makeAgent } from "./_agent.js";
 
 /** Server-side only. RPC: DEMO_RPC_URL (no Origin allowlist), else the public endpoint. */
 export function demo() {
@@ -10,6 +11,14 @@ export function demo() {
   if (!pk) throw new HttpError(503, "Demo admin is not configured (DEMO_ADMIN_PRIVATE_KEY).");
   const rpc = process.env.DEMO_RPC_URL ?? "https://sepolia.unichain.org";
   return makeDemo(raw as unknown as Deployment, unichainSepolia, rpc, pk);
+}
+
+/** The fund manager agent (FUND_MANAGER_PRIVATE_KEY: its own wallet, only allowed to call vault.rebalance). */
+export function agent() {
+  const pk = process.env.FUND_MANAGER_PRIVATE_KEY as Hex | undefined;
+  if (!pk) throw new HttpError(503, "The fund manager is not configured (FUND_MANAGER_PRIVATE_KEY).");
+  const rpc = process.env.DEMO_RPC_URL ?? "https://sepolia.unichain.org";
+  return makeAgent(raw as unknown as Deployment, unichainSepolia, rpc, pk);
 }
 
 export class HttpError extends Error {

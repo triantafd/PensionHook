@@ -125,6 +125,8 @@ Thu 19:00 → Sun 19:00:
 - [x] Thu night: vault `rebalance` + `FundRouter` + deploy wiring, Foundry tests (16 bounds and abuse cases, invariants with rebalances): 90 tests green
 - [x] Thu night: mandates in the hook (`setMandate` / `revokeMandate`, agent-signed intents checked against max %, fund, daily volume, expiry), 14 Foundry tests: 104 tests green. Mandates are in (decision point met early)
 - [ ] Fri 18:00 decision on mandates; Fri evening: one fresh deploy (clean totals) + verify, `npm run gen`, Railway `PONDER_START_BLOCK`
+- [x] Fri: fresh deploy + verify (19/19), smoke swap, `npm run gen`, indexer start block, `demo.ts all` on the new contracts
+- [x] Fri: agent core (`web/api/_agent.ts`), "Run now" `/api/fund-manager`, `scripts/agent.ts` for the schedule; tested on Anvil (+40 years: two trades, then on target)
 - [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
 - [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link
 - [ ] Sun morning: record the video (`demo.ts reset` between takes); ETHGlobal project page; select the Uniswap prize

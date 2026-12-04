@@ -148,6 +148,13 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       return { already: false as const, hash };
     },
 
+    /** Testnet stand-in for arbitrage: all four pools back to the feed price if they drifted >0.3%. */
+    async realignAll() {
+      const out = [];
+      for (const p of [d.poolEURC_USDC, d.poolETH_USDC, d.poolUSDC_SPY, d.poolUSDC_QQQ]) out.push(await realign(p));
+      return out;
+    },
+
     /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */
     async realignHooked() {
       return [await realign(d.poolEURC_USDC), await realign(d.poolETH_USDC)];
