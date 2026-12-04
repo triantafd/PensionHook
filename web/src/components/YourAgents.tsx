@@ -224,6 +224,11 @@ function AgentRow({
           {m.saves} {m.saves === 1 ? "saving" : "savings"} · {money(m.volumeUsd)} traded{m.lastSaveAt ? ` · last ${timeAgo(m.lastSaveAt)}` : ""}
         </span>
       </div>
+      {onTrade && (
+        <span className="text-[13px] text-text">
+          Strategy: DCA, €250 → $ every 10 minutes, on its own. Each trade saves for you until your daily limit.
+        </span>
+      )}
       <span className="text-[13px] text-muted">
         Up to {m.maxBps / 100}% of each swap · Fund {m.vintage} · {money(m.dailyVolumeUsd)} a day · until {until}
       </span>
