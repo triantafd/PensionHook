@@ -11,7 +11,18 @@ import { timeAgo, useMoney } from "../lib/money";
 
 const E18 = 10n ** 18n;
 
-type BotTrade = { bot: string; hash: string; eur: number; bps: number; vintage: number };
+type BotTrade = {
+  bot: string;
+  hash: string;
+  eur: number;
+  direction: "eur_to_usd" | "usd_to_eur";
+  bps: number;
+  mandateBps: number;
+  vintage: number;
+  saved: boolean;
+  skipReason: number | null;
+};
+type Plan = { direction: "eur_to_usd" | "usd_to_eur"; amount: number; saveBps: number; reason: string };
 
 /**
  * "Your agents": mandates. Allow an agent once; every swap it makes for you also saves into your pension,
@@ -37,6 +48,9 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [trade, setTrade] = useState<BotTrade | null>(null);
+  const [text, setText] = useState("");
+  const [plan, setPlan] = useState<{ plan: Plan; mandateBps: number; vintage: number } | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
 
   const isBot = (a: string) => !!bot.data && a.toLowerCase() === bot.data.toLowerCase();
   const active = (mandates.data?.mandates ?? []).filter((m) => m.active && Number(m.expiry) > Date.now() / 1000);
@@ -78,7 +92,29 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
       writeContractAsync({ abi: pensionHookAbi, address: deployment.pensionHook, functionName: "revokeMandate", args: [a as Address], chainId: chain.id }),
     );
 
-  async function botTrade() {
+  async function ask() {
+    setBusy("ask");
+    setError(null);
+    setPlan(null);
+    setTrade(null);
+    try {
+      const r = await fetch("/api/agent-ask", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ owner, text }),
+      });
+      const data = (await r.json()) as { plan: Plan; mandateBps: number; vintage: number; left: number; error?: string };
+      if (!r.ok) throw new Error(data.error ?? "The agent could not answer.");
+      setPlan(data);
+      setLeft(data.left);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function botTrade(p?: Plan) {
     setBusy("bot");
     setError(null);
     setTrade(null);
@@ -86,11 +122,12 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
       const r = await fetch("/api/demo-trader", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ owner, eur: 1000 }),
+        body: JSON.stringify(p ? { owner, eur: p.amount, direction: p.direction, bps: p.saveBps } : { owner, eur: 1000 }),
       });
       const data = (await r.json()) as BotTrade & { error?: string };
       if (!r.ok) throw new Error(data.error ?? "The bot could not trade.");
       setTrade(data);
+      setPlan(null);
       await qc.invalidateQueries();
       onSaved();
     } catch (e) {
@@ -183,20 +220,103 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
           money={money}
           busy={busy}
           onRevoke={() => revoke(m.agent)}
-          onTrade={isBot(m.agent) ? botTrade : undefined}
+          onTrade={isBot(m.agent) ? () => botTrade() : undefined}
         />
       ))}
 
-      {trade && (
+      {active.some((m) => isBot(m.agent)) && (
+        <div className="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-white/10 bg-white/[.03] p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold text-bright">Tell your agent</span>
+            <span className="text-xs text-dim">AI · {left === null ? "20 requests a day for everyone" : `${left} AI requests left today`}</span>
+          </div>
+          <input
+            value={text}
+            maxLength={200}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && text.trim() && busy === null && ask()}
+            placeholder="e.g. change €800 to dollars for my trip to New York"
+            className="min-w-0 rounded-xl border border-white/15 bg-ink-2 px-3 py-2.5 text-[15px] text-bright"
+          />
+          <div className="flex flex-wrap gap-2">
+            {["Change €800 to dollars for my trip to New York", "Buy $300 of euros", "Save 5% of this one: €500 to dollars"].map((c) => (
+              <button key={c} type="button" onClick={() => setText(c)} className="pill border border-white/15 px-3 py-1.5 text-xs text-muted hover:text-bright">
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" disabled={busy !== null || !text.trim()} onClick={ask} className="pill bg-pink px-5 py-2.5 text-sm font-semibold text-ink disabled:opacity-50">
+              {busy === "ask" ? "Thinking…" : "Ask the agent"}
+            </button>
+            <span className="text-xs text-dim">It proposes one trade; nothing happens until you press Run.</span>
+          </div>
+
+          {plan && (
+            <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-ink-2/60 p-3.5 text-sm">
+              <span className="font-semibold text-bright">The agent's plan</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-dim">Swap</span>
+                <span className="font-mono text-bright">
+                  {plan.plan.direction === "eur_to_usd" ? `€${plan.plan.amount.toLocaleString("en-US")} → $` : `$${plan.plan.amount.toLocaleString("en-US")} → €`}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-dim">Saves for you</span>
+                <span className={`font-mono ${plan.plan.saveBps > plan.mandateBps ? "text-warn" : "text-bright"}`}>
+                  {plan.plan.saveBps / 100}% → Fund {plan.vintage}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-dim">Paid by</span>
+                <span className="text-bright">the bot's own money</span>
+              </div>
+              {plan.plan.reason && <span className="text-[13px] text-muted">"{plan.plan.reason}"</span>}
+              {plan.plan.saveBps > plan.mandateBps && (
+                <span className="text-[13px] text-warn">
+                  Your mandate allows {plan.mandateBps / 100}%. The agent will try; the contract decides.
+                </span>
+              )}
+              <div className="flex gap-2">
+                <button type="button" disabled={busy !== null} onClick={() => botTrade(plan.plan)} className="pill bg-pink px-5 py-2 text-sm font-semibold text-ink disabled:opacity-50">
+                  {busy === "bot" ? "The bot is trading…" : "Run it"}
+                </button>
+                <button type="button" onClick={() => setPlan(null)} className="pill border border-white/20 px-4 py-2 text-sm text-muted">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {trade && trade.saved && (
         <div key={trade.hash} className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3">
           <AgentToPiggy />
           <span className="min-w-0 text-sm text-text">
-            Saved <b className="text-pink">{trade.bps / 100}%</b> for you into Fund {trade.vintage} · the bot swapped €
+            Saved <b className="text-pink">{trade.bps / 100}%</b> for you into Fund {trade.vintage} · the bot swapped{" "}
+            {trade.direction === "eur_to_usd" ? "€" : "$"}
             {trade.eur.toLocaleString("en-US")} with its own money ·{" "}
             <a href={txUrl(trade.hash)} target="_blank" rel="noreferrer">
               tx ↗
             </a>
           </span>
+        </div>
+      )}
+      {trade && !trade.saved && (
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-warn/40 bg-warn/[.06] px-4 py-3 text-sm">
+          <span className="text-good">
+            ✓ Swap done: the bot changed {trade.direction === "eur_to_usd" ? "€" : "$"}
+            {trade.eur.toLocaleString("en-US")} with its own money
+          </span>
+          <span className="text-bad">
+            ✗ Saving refused on-chain
+            {trade.skipReason === 7 ? `: ${trade.bps / 100}% is over your mandate's ${trade.mandateBps / 100}% (or today's limit)` : ""} ·{" "}
+            <a href={txUrl(trade.hash)} target="_blank" rel="noreferrer">
+              tx ↗
+            </a>
+          </span>
+          <span className="text-muted">Nothing reached your pension from this one. Your limits held, even against your own agent.</span>
         </div>
       )}
       {error && <span className="text-sm text-bad">{error}</span>}
