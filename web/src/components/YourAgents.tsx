@@ -141,7 +141,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
   }
 
   return (
-    <section className="card flex min-w-0 flex-col gap-4 p-5 sm:p-7 md:col-start-1">
+    <section className="card order-6 flex min-w-0 flex-col gap-4 p-5 sm:p-7 md:order-none">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-base font-semibold text-bright">Your agents</h2>
         {!open && (
@@ -426,7 +426,7 @@ export function AgentSavedSince({ owner }: { owner: Address }) {
   }, [ready, owner]);
   if (!news) return null;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-pink/35 bg-pink/[.07] px-4 py-3 md:col-start-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-pink/35 bg-pink/[.07] px-4 py-3 order-2 md:order-none">
       <AgentToPiggy />
       <span className="min-w-0 text-sm text-text">
         While you were away, your agent saved about <b className="text-pink">{money(news.approxUsd)}</b> for you ({news.saves}{" "}
