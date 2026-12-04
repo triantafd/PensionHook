@@ -11,7 +11,7 @@ import { demoApi } from "../lib/demoApi";
 import { useMyFund } from "../lib/fund";
 import { useGlide } from "../lib/glide";
 import { useAgent } from "../lib/indexer";
-import { YourAgents } from "../components/YourAgents";
+import { AgentSavedSince, YourAgents } from "../components/YourAgents";
 import { timeAgo, useEurUsd, useMoney, useUnit } from "../lib/money";
 import { eq } from "../lib/swap";
 
@@ -262,6 +262,8 @@ export function Pension() {
             </p>
             {note && <p className="m-0 text-[13px] text-muted">{note}</p>}
           </section>
+
+        {address && <AgentSavedSince owner={address} />}
 
         <div className="min-w-0 md:col-start-2 md:row-span-3 md:row-start-1">
           <Estimate vintage={vintage} balanceUsd={value} isMember={fund.isMember} glide={glide} />

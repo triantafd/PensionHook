@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { isAddress, type Address } from "viem";
 import { usePublicClient, useWriteContract } from "wagmi";
 
 import { pensionHookAbi } from "../abis/pensionHookAbi";
+import { AgentToPiggy } from "./Piggy";
 import { chain, deployment, short, txUrl } from "../lib/deployment";
 import { useMandates, type Mandate } from "../lib/indexer";
 import { timeAgo, useMoney } from "../lib/money";
@@ -187,13 +188,16 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
       ))}
 
       {trade && (
-        <span className="text-sm text-text">
-          ✓ The bot swapped €{trade.eur.toLocaleString("en-US")} with its own money and saved {trade.bps / 100}% into your Fund{" "}
-          {trade.vintage}.{" "}
-          <a href={txUrl(trade.hash)} target="_blank" rel="noreferrer">
-            tx ↗
-          </a>
-        </span>
+        <div key={trade.hash} className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3">
+          <AgentToPiggy />
+          <span className="min-w-0 text-sm text-text">
+            Saved <b className="text-pink">{trade.bps / 100}%</b> for you into Fund {trade.vintage} · the bot swapped €
+            {trade.eur.toLocaleString("en-US")} with its own money ·{" "}
+            <a href={txUrl(trade.hash)} target="_blank" rel="noreferrer">
+              tx ↗
+            </a>
+          </span>
+        </div>
       )}
       {error && <span className="text-sm text-bad">{error}</span>}
     </section>
@@ -252,6 +256,57 @@ function AgentRow({
           {busy === `revoke:${m.agent}` ? "Revoking…" : "Revoke"}
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * My pension, under the balance: what your agents saved for you while you were away (counted from the indexer,
+ * compared with what this browser saw last time). Shows once per new batch.
+ */
+export function AgentSavedSince({ owner }: { owner: Address }) {
+  const money = useMoney();
+  const mandates = useMandates(owner);
+  const [news, setNews] = useState<{ saves: number; approxUsd: bigint } | null>(null);
+  const rows = mandates.data?.mandates;
+  const ready = !!rows;
+  useEffect(() => {
+    if (!rows) return;
+    const key = `agentSaves:${owner.toLowerCase()}`;
+    let seen: Record<string, { saves: number; volume: string }> = {};
+    try {
+      seen = JSON.parse(localStorage.getItem(key) ?? "{}");
+    } catch {
+      /* first visit or storage unavailable */
+    }
+    let saves = 0;
+    let approxUsd = 0n;
+    const next: typeof seen = {};
+    for (const m of rows) {
+      const before = seen[m.agent] ?? { saves: m.saves, volume: m.volumeUsd }; // first visit: nothing is "new"
+      if (m.saves > before.saves) {
+        saves += m.saves - before.saves;
+        approxUsd += ((BigInt(m.volumeUsd) - BigInt(before.volume)) * BigInt(Math.min(m.maxBps, 200))) / 10_000n;
+      }
+      next[m.agent] = { saves: m.saves, volume: m.volumeUsd };
+    }
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    if (saves > 0) setNews({ saves, approxUsd });
+    // once per page visit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, owner]);
+  if (!news) return null;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-pink/35 bg-pink/[.07] px-4 py-3 md:col-start-1">
+      <AgentToPiggy />
+      <span className="min-w-0 text-sm text-text">
+        While you were away, your agent saved about <b className="text-pink">{money(news.approxUsd)}</b> for you ({news.saves}{" "}
+        {news.saves === 1 ? "saving" : "savings"}).
+      </span>
     </div>
   );
 }
