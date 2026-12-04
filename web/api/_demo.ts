@@ -19,6 +19,8 @@ import { demoClockAbi } from "../src/abis/demoClockAbi.js";
 import { memberRegistryAbi } from "../src/abis/memberRegistryAbi.js";
 import { mockTokenAbi } from "../src/abis/mockTokenAbi.js";
 import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi.js";
+import { pensionHookAbi } from "../src/abis/pensionHookAbi.js";
+import { encodeHookData, randomNonce, saveTypes } from "../src/lib/swap.js";
 import { priceFeedAbi } from "../src/abis/priceFeedAbi.js";
 
 type PoolJson = { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address; poolId: Hex };
@@ -153,6 +155,53 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       const out = [];
       for (const p of [d.poolEURC_USDC, d.poolETH_USDC, d.poolUSDC_SPY, d.poolUSDC_QQQ]) out.push(await realign(p));
       return out;
+    },
+
+    /**
+     * Demo trading bot (testnet stand-in for "your trading agent"): swaps `eur` mEURC → mUSDC with its own
+     * tokens and signs a Save intent for `owner`. The hook only accepts it if the owner gave this bot a live
+     * mandate, and only within its limits (max %, fund, daily volume).
+     */
+    async botTrade(owner: Address, eur: number) {
+      const [maxBps, vintage, expiry] = await pc.readContract({
+        abi: pensionHookAbi,
+        address: d.pensionHook,
+        functionName: "mandates",
+        args: [owner, account.address],
+      });
+      const now = BigInt(Math.floor(Date.now() / 1000));
+      if (expiry === 0n || expiry < now) throw new Error("No live mandate for the demo bot. Allow it first.");
+      await realign(d.poolEURC_USDC);
+
+      const amount = BigInt(Math.round(eur * 100)) * 10n ** 4n; // mEURC has 6 decimals
+      const bal = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [account.address] });
+      if (bal < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "mint", args: [account.address, amount * 10n] } as never);
+      const allowance = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "allowance", args: [account.address, d.swapRouter] });
+      if (allowance < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
+
+      const bps = Math.min(Number(maxBps), 200);
+      const intent = { user: owner, contributionBps: bps, vintage: Number(vintage), deadline: now + 600n, nonce: randomNonce() };
+      const sig = await wc.signTypedData({
+        domain: { name: "SwapToRetire", version: "1", chainId: chain.id, verifyingContract: d.pensionHook },
+        types: saveTypes,
+        primaryType: "Save",
+        message: intent,
+      });
+      const pool = d.poolEURC_USDC;
+      const zeroForOne = d.mEURC.toLowerCase() === pool.currency0.toLowerCase();
+      const hash = await send({
+        abi: poolSwapTestAbi,
+        address: d.swapRouter,
+        functionName: "swap",
+        gas: 1_500_000n,
+        args: [
+          { currency0: pool.currency0, currency1: pool.currency1, fee: pool.fee, tickSpacing: pool.tickSpacing, hooks: pool.hooks },
+          { zeroForOne, amountSpecified: -amount, sqrtPriceLimitX96: zeroForOne ? MIN_SQRT_PRICE + 1n : MAX_SQRT_PRICE - 1n },
+          { takeClaims: false, settleUsingBurn: false },
+          encodeHookData(intent, sig),
+        ],
+      } as never);
+      return { bot: account.address, hash, eur, bps, vintage: Number(vintage) };
     },
 
     /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */
