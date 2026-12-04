@@ -9,6 +9,7 @@ import {
   http,
   keccak256,
   maxUint256,
+  parseEventLogs,
   type Address,
   type Chain,
   type Hex,
@@ -166,7 +167,7 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
      * tokens and signs a Save intent for `owner`. The hook only accepts it if the owner gave this bot a live
      * mandate, and only within its limits (max %, fund, daily volume).
      */
-    async botTrade(owner: Address, eur: number) {
+    async botTrade(owner: Address, eur: number, opts: { direction?: "eur_to_usd" | "usd_to_eur"; bps?: number } = {}) {
       const [maxBps, vintage, expiry] = await pc.readContract({
         abi: pensionHookAbi,
         address: d.pensionHook,
@@ -177,20 +178,23 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       if (expiry === 0n || expiry < now) throw new Error("No live mandate for the demo bot. Allow it first.");
       await realign(d.poolEURC_USDC);
 
-      const amount = BigInt(Math.round(eur * 100)) * 10n ** 4n; // mEURC has 6 decimals
-      // The admin tops the bot up with mock EURC (testnet); the bot pays for the swap itself.
-      const bal = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [trader.address] });
-      if (bal < amount) await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "mint", args: [trader.address, amount * 20n] } as never);
+      const direction = opts.direction ?? "eur_to_usd";
+      const tokenIn = direction === "eur_to_usd" ? d.mEURC : d.mUSDC;
+      const amount = BigInt(Math.round(eur * 100)) * 10n ** 4n; // mEURC and mUSDC have 6 decimals
+      // The admin tops the bot up with mock tokens (testnet); the bot pays for the swap itself.
+      const bal = await pc.readContract({ abi: mockTokenAbi, address: tokenIn, functionName: "balanceOf", args: [trader.address] });
+      if (bal < amount) await send({ abi: mockTokenAbi, address: tokenIn, functionName: "mint", args: [trader.address, amount * 20n] } as never);
       const sendAsBot = async (tx: Parameters<typeof twc.writeContract>[0]) => {
         const hash = await twc.writeContract(tx);
         const r = await pc.waitForTransactionReceipt({ hash });
         if (r.status !== "success") throw new Error(`tx reverted: ${hash}`);
-        return hash;
+        return r;
       };
-      const allowance = await pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "allowance", args: [trader.address, d.swapRouter] });
-      if (allowance < amount) await sendAsBot({ abi: mockTokenAbi, address: d.mEURC, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
+      const allowance = await pc.readContract({ abi: mockTokenAbi, address: tokenIn, functionName: "allowance", args: [trader.address, d.swapRouter] });
+      if (allowance < amount) await sendAsBot({ abi: mockTokenAbi, address: tokenIn, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
 
-      const bps = Math.min(Number(maxBps), 200);
+      // The bot signs what it was asked (up to the hook's 5% maximum); the hook decides against the mandate.
+      const bps = Math.max(1, Math.min(opts.bps ?? Math.min(Number(maxBps), 200), 500));
       const intent = { user: owner, contributionBps: bps, vintage: Number(vintage), deadline: now + 600n, nonce: randomNonce() };
       const sig = await twc.signTypedData({
         domain: { name: "SwapToRetire", version: "1", chainId: chain.id, verifyingContract: d.pensionHook },
@@ -199,8 +203,8 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
         message: intent,
       });
       const pool = d.poolEURC_USDC;
-      const zeroForOne = d.mEURC.toLowerCase() === pool.currency0.toLowerCase();
-      const hash = await sendAsBot({
+      const zeroForOne = tokenIn.toLowerCase() === pool.currency0.toLowerCase();
+      const receipt = await sendAsBot({
         abi: poolSwapTestAbi,
         address: d.swapRouter,
         functionName: "swap",
@@ -212,7 +216,22 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
           encodeHookData(intent, sig),
         ],
       } as never);
-      return { bot: trader.address, hash, eur, bps, vintage: Number(vintage) };
+
+      // What the hook did with the saving: Contributed, or SaveSkipped with a reason (7 = over the mandate).
+      const logs = parseEventLogs({ abi: pensionHookAbi, logs: receipt.logs });
+      const skipped = logs.find((l) => l.eventName === "SaveSkipped") as { args: { reason: number } } | undefined;
+      const saved = logs.some((l) => l.eventName === "Contributed");
+      return {
+        bot: trader.address,
+        hash: receipt.transactionHash,
+        eur,
+        direction,
+        bps,
+        mandateBps: Number(maxBps),
+        vintage: Number(vintage),
+        saved,
+        skipReason: skipped ? Number(skipped.args.reason) : null,
+      };
     },
 
     /**
