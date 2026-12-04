@@ -143,6 +143,15 @@ Later, from the design talk: rebalance with new deposits first (no selling), net
 
 ## After the hackathon
 
+From the [security review](docs/security-review.md) and the build:
+
+- [ ] F1: a listed asset's price feed can't be replaced (or only behind a timelock); owner as a multisig
+- [ ] F2: price freshness checks (max age per feed, round checks, Unichain sequencer-uptime feed)
+- [ ] F4: bind the Save intent to one swap (swapper, pool, max amount)
+- [ ] F7: smart-account agents (ERC-1271) can hold a mandate
+- [ ] Agents' keys in a managed signer (KMS, or a smart account with a session key); demo admin separate from the deployer
+- [ ] AI and bot daily caps in a shared store instead of per server instance
+- [ ] Mobile under ~335 px: remaining overflow fixes
 - [ ] Empty fund edge case: when every member of a fund has left, its leftovers (penalties, unvested cashback) go to the next depositor. Fix with a small locked share per fund (classic vault "dead shares") or by moving leftovers to the neighbouring funds
 - [ ] Penalty that shrinks with age
 - [ ] LP page: earnings from members vs bots
