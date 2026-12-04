@@ -300,6 +300,32 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       return out;
     },
 
+    /**
+     * Test funds for a new wallet (testnet): a little ETH for gas if it has almost none, and mock EURC and USDC to swap if it
+     * has little. Returns what was sent; nothing if the wallet already has enough.
+     */
+    async fund(to: Address) {
+      const [eth, eurc, usdc] = await Promise.all([
+        pc.getBalance({ address: to }),
+        pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [to] }),
+        pc.readContract({ abi: mockTokenAbi, address: d.mUSDC, functionName: "balanceOf", args: [to] }),
+      ]);
+      const out: { eth?: Hex; eurc?: Hex; usdc?: Hex } = {};
+      if (eth < 500_000_000_000_000n) {
+        const hash = await wc.sendTransaction({ to, value: 1_000_000_000_000_000n } as never);
+        const r = await pc.waitForTransactionReceipt({ hash });
+        if (r.status !== "success") throw new Error(`tx reverted: ${hash}`);
+        out.eth = hash;
+      }
+      if (eurc < 100_000_000n) {
+        out.eurc = await send({ abi: mockTokenAbi, address: d.mEURC, functionName: "mint", args: [to, 5_000_000_000n] } as never);
+      }
+      if (usdc < 100_000_000n) {
+        out.usdc = await send({ abi: mockTokenAbi, address: d.mUSDC, functionName: "mint", args: [to, 5_000_000_000n] } as never);
+      }
+      return out;
+    },
+
     /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */
     async realignHooked() {
       return [await realign(d.poolEURC_USDC), await realign(d.poolETH_USDC)];
