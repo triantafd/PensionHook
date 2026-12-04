@@ -20,7 +20,7 @@ import { memberRegistryAbi } from "../src/abis/memberRegistryAbi.js";
 import { mockTokenAbi } from "../src/abis/mockTokenAbi.js";
 import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi.js";
 import { pensionHookAbi } from "../src/abis/pensionHookAbi.js";
-import { encodeHookData, randomNonce, saveTypes } from "../src/lib/swap.js";
+import { encodeHookData, randomNonce, saveTypes } from "../src/lib/saveIntent.js";
 import { priceFeedAbi } from "../src/abis/priceFeedAbi.js";
 
 type PoolJson = { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address; poolId: Hex };
