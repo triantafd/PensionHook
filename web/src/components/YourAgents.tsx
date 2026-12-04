@@ -124,7 +124,10 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
               placeholder="0x…"
               className="min-w-0 rounded-lg border border-white/15 bg-ink-2 px-3 py-2 font-mono text-sm text-bright"
             />
-            {isBot(agentAddr) && <span className="text-xs text-dim">The demo trading bot (testnet stand-in for your own agent).</span>}
+            <span className="text-xs text-dim">
+              Any agent can be allowed: it saves for you whenever it trades. On this demo, the demo trading bot
+              {bot.data ? ` (${short(bot.data)}, prefilled)` : ""} trades when you press its button.
+            </span>
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted">
