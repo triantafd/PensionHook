@@ -45,6 +45,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
   });
 
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null); // agent address being edited
   const [agent, setAgent] = useState("");
   const [pct, setPct] = useState(2);
   const [daily, setDaily] = useState(2000);
@@ -58,7 +59,18 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
 
   const isBot = (a: string) => !!bot.data && a.toLowerCase() === bot.data.toLowerCase();
   const active = (mandates.data?.mandates ?? []).filter((m) => m.active && Number(m.expiry) > Date.now() / 1000);
-  const agentAddr = agent || bot.data || "";
+  const agentAddr = editing ?? (agent || bot.data || "");
+  const dailyOptions = [500, 2000, 10_000];
+
+  function startEdit(m: Mandate) {
+    setEditing(m.agent);
+    setPct(Math.max(1, Math.round(m.maxBps / 100)));
+    const d = Number(BigInt(m.dailyVolumeUsd) / E18);
+    setDaily(dailyOptions.includes(d) ? d : dailyOptions.reduce((a, b) => (Math.abs(b - d) < Math.abs(a - d) ? b : a)));
+    const daysLeft = Math.max(1, Math.round((Number(m.expiry) - Date.now() / 1000) / 86_400));
+    setDays([7, 30, 90].reduce((a, b) => (Math.abs(b - daysLeft) < Math.abs(a - daysLeft) ? b : a)));
+    setOpen(true);
+  }
 
   async function write(label: string, fn: () => Promise<`0x${string}`>) {
     setBusy(label);
@@ -88,7 +100,10 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
         chainId: chain.id,
       }),
     );
-    if (ok) setOpen(false);
+    if (ok) {
+      setOpen(false);
+      setEditing(null);
+    }
   }
 
   const revoke = (a: string) =>
@@ -146,7 +161,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="m-0 text-base font-semibold text-bright">Your agents</h2>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="pill border border-white/20 px-4 py-2 text-sm font-semibold text-bright">
+          <button type="button" onClick={() => (setEditing(null), setOpen(true))} className="pill border border-white/20 px-4 py-2 text-sm font-semibold text-bright">
             + Allow an agent
           </button>
         )}
@@ -158,10 +173,12 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
 
       {open && (
         <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/10 bg-white/[.03] p-4">
+          <span className="text-sm font-semibold text-bright">{editing ? `Edit limits · ${isBot(editing) ? "Demo trading bot" : short(editing)}` : "Allow an agent"}</span>
           <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted">
             Agent wallet
             <input
               value={agentAddr}
+              readOnly={!!editing}
               onChange={(e) => setAgent(e.target.value.trim())}
               placeholder="0x…"
               className="min-w-0 rounded-lg border border-white/15 bg-ink-2 px-3 py-2 font-mono text-sm text-bright"
@@ -185,7 +202,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
             <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted">
               Swaps per day, max
               <select value={daily} onChange={(e) => setDaily(Number(e.target.value))} className="rounded-lg border border-white/15 bg-ink-2 px-3 py-2 text-bright">
-                {[500, 2000, 10_000].map((v) => (
+                {dailyOptions.map((v) => (
                   <option key={v} value={v}>
                     ${v.toLocaleString("en-US")}
                   </option>
@@ -203,12 +220,15 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
               </select>
             </label>
           </div>
-          <span className="text-xs text-dim">Into your Fund {vintage} only. You can revoke it any time.</span>
+          <span className="text-xs text-dim">
+            Into your Fund {vintage} only. You can revoke it any time.
+            {editing ? " Saving new limits restarts today's count from zero." : ""}
+          </span>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy !== null} onClick={allow} className="pill bg-pink px-5 py-2.5 text-sm font-semibold text-ink disabled:opacity-50">
-              {busy === "allow" ? "Confirm in your wallet…" : "Allow this agent"}
+              {busy === "allow" ? "Confirm in your wallet…" : editing ? "Save changes" : "Allow this agent"}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="pill border border-white/20 px-4 py-2.5 text-sm text-muted">
+            <button type="button" onClick={() => (setOpen(false), setEditing(null))} className="pill border border-white/20 px-4 py-2.5 text-sm text-muted">
               Cancel
             </button>
           </div>
@@ -225,6 +245,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
           money={money}
           busy={busy}
           onRevoke={() => revoke(m.agent)}
+          onEdit={() => startEdit(m)}
           onTrade={isBot(m.agent) ? () => botTrade() : undefined}
         />
       ))}
@@ -343,6 +364,7 @@ function AgentRow({
   money,
   busy,
   onRevoke,
+  onEdit,
   onTrade,
 }: {
   m: Mandate;
@@ -351,6 +373,7 @@ function AgentRow({
   money: ReturnType<typeof useMoney>;
   busy: string | null;
   onRevoke: () => void;
+  onEdit: () => void;
   onTrade?: () => void;
 }) {
   const until = new Date(Number(m.expiry) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -399,6 +422,14 @@ function AgentRow({
             {busy === "bot" ? "The bot is trading…" : "Demo: let the bot trade €1,000"}
           </button>
         )}
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={onEdit}
+          className="pill border border-white/20 px-4 py-2 text-sm text-bright disabled:opacity-50"
+        >
+          Edit limits
+        </button>
         <button
           type="button"
           disabled={busy !== null}
