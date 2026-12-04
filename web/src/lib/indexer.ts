@@ -62,3 +62,51 @@ export type LpRow = { kind: "member" | "saver" | "other" | "hook"; swaps: number
 
 export const useLp = () =>
   useQuery({ queryKey: ["lp"], queryFn: () => get<{ byKind: LpRow[]; cashbackUsd: string }>("/lp"), refetchInterval: 10_000 });
+
+export type AgentState = { manager: string; paused: boolean; cooldown: number; slippageBps: number; rebalances: number };
+
+export type Rebalance = {
+  id: string;
+  vintage: number;
+  sell: string;
+  buy: string;
+  amountIn: string;
+  amountOut: string;
+  valueUsd: string;
+  receivedUsd: string;
+  equityBpsBefore: number;
+  equityBpsAfter: number;
+  reason: string;
+  txHash: string;
+  timestamp: string;
+};
+
+/** The fund manager: state and latest trades (all funds, or one). */
+export const useAgent = (vintage?: number, limit = 8) =>
+  useQuery({
+    queryKey: ["agent", vintage ?? 0, limit],
+    queryFn: () => get<{ state: AgentState | null; log: Rebalance[] }>(`/agent?limit=${limit}${vintage ? `&vintage=${vintage}` : ""}`),
+    refetchInterval: 5_000,
+  });
+
+export type Mandate = {
+  owner: string;
+  agent: string;
+  maxBps: number;
+  vintage: number;
+  dailyVolumeUsd: string;
+  expiry: string;
+  active: boolean;
+  saves: number;
+  volumeUsd: string;
+  setAt: string;
+  lastSaveAt: string | null;
+};
+
+export const useMandates = (owner?: string) =>
+  useQuery({
+    queryKey: ["mandates", owner],
+    queryFn: () => get<{ mandates: Mandate[] }>(`/mandates/${owner}`),
+    enabled: !!owner,
+    refetchInterval: 5_000,
+  });
