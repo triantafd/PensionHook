@@ -11,6 +11,7 @@ import { demoApi } from "../lib/demoApi";
 import { useMyFund } from "../lib/fund";
 import { useGlide } from "../lib/glide";
 import { useAgent } from "../lib/indexer";
+import { YourAgents } from "../components/YourAgents";
 import { timeAgo, useEurUsd, useMoney, useUnit } from "../lib/money";
 import { eq } from "../lib/swap";
 
@@ -331,6 +332,18 @@ export function Pension() {
               ),
             )}
           </section>
+
+          {address && (
+            <YourAgents
+              owner={address}
+              vintage={vintage}
+              onSaved={() => {
+                core.refetch();
+                holdings.refetch();
+                values.refetch();
+              }}
+            />
+          )}
       </div>
 
       {withdrawOpen && address && (
