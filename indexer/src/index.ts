@@ -1,7 +1,10 @@
 import { ponder, type Context } from "ponder:registry";
 import {
   activity,
+  agentState,
   fund,
+  mandate,
+  rebalance,
   member,
   pendingCashback,
   pendingWithdrawal,
@@ -15,7 +18,7 @@ import type { Address, Hex } from "viem";
 
 import { Erc20Abi } from "../abis/Erc20Abi";
 import { PriceFeedAbi } from "../abis/PriceFeedAbi";
-import { deployment, feedOf, hookAddress } from "./deployment";
+import { deployment, feedOf, fundRouterAddress, hookAddress } from "./deployment";
 
 const GLOBAL = "global";
 
@@ -164,6 +167,7 @@ ponder.on("PoolManager:Swap", async ({ event, context }) => {
   const cfg = await context.db.find(poolConfig, { poolId });
   let kind = "other";
   if (sender.toLowerCase() === hookAddress) kind = "hook";
+  else if (sender.toLowerCase() === fundRouterAddress) kind = "fund"; // the fund manager rebalancing
   else if (cfg && cfg.memberFee < cfg.baseFee && fee === cfg.memberFee) kind = "member";
 
   await context.db.insert(poolSwap).values({
@@ -337,4 +341,93 @@ ponder.on("MemberRegistry:TargetYearSet", async ({ event, context }) => {
 ponder.on("DemoClock:Advanced", async ({ event, context }) => {
   await bumpTotals(context, {});
   await context.db.update(totals, { id: GLOBAL }).set({ clockOffset: event.args.newOffset });
+});
+
+// ------------------------------------------------------------------ Fund manager (agent)
+
+const AGENT = "global";
+
+async function ensureAgent(context: Context) {
+  await context.db
+    .insert(agentState)
+    .values({
+      id: AGENT,
+      manager: "0x0000000000000000000000000000000000000000",
+      paused: false,
+      cooldown: 86_400,
+      slippageBps: 100,
+      rebalances: 0,
+    })
+    .onConflictDoNothing();
+}
+
+ponder.on("PensionVault:ManagerSet", async ({ event, context }) => {
+  await ensureAgent(context);
+  await context.db.update(agentState, { id: AGENT }).set({ manager: event.args.manager });
+});
+
+ponder.on("PensionVault:ManagerPaused", async ({ event, context }) => {
+  await ensureAgent(context);
+  await context.db.update(agentState, { id: AGENT }).set({ paused: event.args.paused });
+});
+
+ponder.on("PensionVault:RebalanceParamsSet", async ({ event, context }) => {
+  await ensureAgent(context);
+  await context.db
+    .update(agentState, { id: AGENT })
+    .set({ cooldown: Number(event.args.cooldown), slippageBps: Number(event.args.slippageBps) });
+});
+
+ponder.on("PensionVault:Rebalanced", async ({ event, context }) => {
+  const a = event.args;
+  await context.db.insert(rebalance).values({
+    id: `${event.transaction.hash}-${event.log.logIndex}`,
+    vintage: Number(a.vintage),
+    sell: a.sell,
+    buy: a.buy,
+    amountIn: a.amountIn,
+    amountOut: a.amountOut,
+    valueUsd: await usdValue(context, a.sell, a.amountIn),
+    receivedUsd: await usdValue(context, a.buy, a.amountOut),
+    equityBpsBefore: Number(a.equityBpsBefore),
+    equityBpsAfter: Number(a.equityBpsAfter),
+    reason: a.reason,
+    txHash: event.transaction.hash,
+    timestamp: event.block.timestamp,
+  });
+  await ensureAgent(context);
+  await context.db.update(agentState, { id: AGENT }).set((r) => ({ rebalances: r.rebalances + 1 }));
+});
+
+// ------------------------------------------------------------------ Mandates (agents saving for an owner)
+
+ponder.on("PensionHook:MandateSet", async ({ event, context }) => {
+  const a = event.args;
+  const row = {
+    maxBps: Number(a.maxBps),
+    vintage: Number(a.vintage),
+    dailyVolumeUsd: a.dailyVolumeUsd,
+    expiry: a.expiry,
+    active: true,
+    setAt: event.block.timestamp,
+  };
+  await context.db
+    .insert(mandate)
+    .values({ owner: a.owner, agent: a.agent, saves: 0, volumeUsd: 0n, ...row })
+    .onConflictDoUpdate(row);
+});
+
+ponder.on("PensionHook:MandateRevoked", async ({ event, context }) => {
+  const key = { owner: event.args.owner, agent: event.args.agent };
+  if (await context.db.find(mandate, key)) await context.db.update(mandate, key).set({ active: false });
+});
+
+ponder.on("PensionHook:AgentSaved", async ({ event, context }) => {
+  const key = { owner: event.args.owner, agent: event.args.agent };
+  if (!(await context.db.find(mandate, key))) return;
+  await context.db.update(mandate, key).set((r) => ({
+    saves: r.saves + 1,
+    volumeUsd: r.volumeUsd + event.args.swapVolumeUsd,
+    lastSaveAt: event.block.timestamp,
+  }));
 });

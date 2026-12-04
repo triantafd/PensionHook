@@ -15,6 +15,9 @@ export const feedOf: Record<Address, Address> = {
   [lower(deployment.mEURC!)]: deployment.feedEURC!,
   [lower(deployment.mETH!)]: deployment.feedETH!,
   [lower(deployment.mUSDC!)]: deployment.feedUSDC!,
+  [lower(deployment.mSPY!)]: deployment.feedSPY!,
+  [lower(deployment.mQQQ!)]: deployment.feedQQQ!,
 };
 
 export const hookAddress = lower(deployment.pensionHook!);
+export const fundRouterAddress = lower(deployment.fundRouter ?? "0x0000000000000000000000000000000000000000");

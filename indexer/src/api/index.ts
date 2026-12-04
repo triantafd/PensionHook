@@ -90,6 +90,28 @@ app.get("/lp", async (c) => {
   return json(c, { byKind: rows, cashbackUsd: t?.cashbackUsd ?? 0n });
 });
 
+/** The fund manager: who it is, its limits, and its latest trades (all funds, or ?vintage=2071). */
+app.get("/agent", async (c) => {
+  const vintage = Number(c.req.query("vintage") ?? 0);
+  const limit = Math.min(Number(c.req.query("limit") ?? 20), 100);
+  const [state] = await db.select().from(schema.agentState).where(eq(schema.agentState.id, "global"));
+  const q = db.select().from(schema.rebalance);
+  const log = await (vintage ? q.where(eq(schema.rebalance.vintage, vintage)) : q)
+    .orderBy(desc(schema.rebalance.timestamp))
+    .limit(limit);
+  return json(c, { state: state ?? null, log });
+});
+
+/** "Your agents" on My pension: mandates given by a wallet. */
+app.get("/mandates/:owner", async (c) => {
+  const rows = await db
+    .select()
+    .from(schema.mandate)
+    .where(eq(schema.mandate.owner, addr(c.req.param("owner"))))
+    .orderBy(desc(schema.mandate.setAt));
+  return json(c, { mandates: rows });
+});
+
 app.use("/sql/*", client({ db, schema }));
 app.use("/graphql", graphql({ db, schema }));
 

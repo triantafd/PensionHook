@@ -137,3 +137,53 @@ export const pendingCashback = onchainTable("pending_cashback", (t) => ({
   txHash: t.hex().primaryKey(),
   amount: t.bigint().notNull(), // input token units
 }));
+
+/** The fund manager's trades (PensionVault.Rebalanced), for the agent log on The fund and My pension. */
+export const rebalance = onchainTable(
+  "rebalance",
+  (t) => ({
+    id: t.text().primaryKey(),
+    vintage: t.integer().notNull(),
+    sell: t.hex().notNull(),
+    buy: t.hex().notNull(),
+    amountIn: t.bigint().notNull(),
+    amountOut: t.bigint().notNull(),
+    valueUsd: t.bigint().notNull(), // oracle value sold
+    receivedUsd: t.bigint().notNull(), // oracle value bought
+    equityBpsBefore: t.integer().notNull(),
+    equityBpsAfter: t.integer().notNull(),
+    reason: t.text().notNull(),
+    txHash: t.hex().notNull(),
+    timestamp: t.bigint().notNull(),
+  }),
+  (t) => ({ vintageIdx: index().on(t.vintage) }),
+);
+
+/** One row ("global"): who the fund manager is and its limits. */
+export const agentState = onchainTable("agent_state", (t) => ({
+  id: t.text().primaryKey(),
+  manager: t.hex().notNull(),
+  paused: t.boolean().notNull(),
+  cooldown: t.integer().notNull(),
+  slippageBps: t.integer().notNull(),
+  rebalances: t.integer().notNull(),
+}));
+
+/** Mandates: an owner allows an agent to sign saves for them (PensionHook). */
+export const mandate = onchainTable(
+  "mandate",
+  (t) => ({
+    owner: t.hex().notNull(),
+    agent: t.hex().notNull(),
+    maxBps: t.integer().notNull(),
+    vintage: t.integer().notNull(),
+    dailyVolumeUsd: t.bigint().notNull(),
+    expiry: t.bigint().notNull(),
+    active: t.boolean().notNull(),
+    saves: t.integer().notNull(),
+    volumeUsd: t.bigint().notNull(), // swap volume the agent saved on
+    setAt: t.bigint().notNull(),
+    lastSaveAt: t.bigint(),
+  }),
+  (t) => ({ pk: primaryKey({ columns: [t.owner, t.agent] }), ownerIdx: index().on(t.owner) }),
+);
