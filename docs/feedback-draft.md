@@ -37,6 +37,25 @@
 7. **One-second blocks and indexers.** Polling every block on Unichain hits free RPC rate limits quickly; a note on
    recommended polling intervals / RPC providers for indexers would help.
 
+## The `uniswap-ai` skills (what we saw using the v4 security checklist)
+
+8. **Good baseline.** The 13-point checklist is short and practical; going through it item by item (our
+   [security review](security-review.md)) confirmed the basics. The "NoOp" explanation for `beforeSwapReturnDelta`
+   made us write down why our hook can't take more than the user signed for. The sync → transfer → settle order
+   matched what our fund router needed. It raised fee-on-transfer tokens, which we now treat as a listing rule.
+9. **Gas budgets don't fit hooks that swap inside the swap.** The checklist suggests `afterSwap` under 100k gas; a hook
+   that converts and invests in the same transaction (ours) needs ~0.78M. Guidance for that kind of hook would help.
+10. **Oracles inside hooks are not covered.** Nothing on stale prices or the L2 sequencer-uptime feed, which matters
+    on Unichain; we found it by reading our own code.
+11. **Signed intents in `hookData` are not covered.** Nothing about binding a signature to one swap (swapper, pool,
+    max amount) so nobody else can use it first; we found this ourselves too.
+12. **No pattern for agents acting for a user.** Delegated, scoped permissions checked on-chain (our mandates) fit
+    the agentic direction; a skill or reference for this would help.
+13. **The DCA skill / Trading API can't carry `hookData`.** We wanted our bot to do DCA and save for its owner on every
+    swap. The DCA skill routes everything through the Trading API, which builds the swap itself and can't attach
+    `hookData`, and doesn't route custom testnet pools; so a bot built on it can't use hooks like ours. Supporting
+    `hookData` (or custom pools) would open the skills to hook-based products.
+
 ## Rating
 
 Ease of use: 7/10. (Change to your own number.)
