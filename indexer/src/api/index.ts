@@ -112,6 +112,16 @@ app.get("/mandates/:owner", async (c) => {
   return json(c, { mandates: rows });
 });
 
+/** The demo trading bot's owners: live mandates given to one agent. */
+app.get("/mandates/agent/:agent", async (c) => {
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const rows = await db
+    .select()
+    .from(schema.mandate)
+    .where(eq(schema.mandate.agent, addr(c.req.param("agent"))));
+  return json(c, { mandates: rows.filter((m) => m.active && m.expiry > now) });
+});
+
 app.use("/sql/*", client({ db, schema }));
 app.use("/graphql", graphql({ db, schema }));
 
