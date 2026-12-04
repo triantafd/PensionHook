@@ -5,9 +5,12 @@
 > Testnet prototype (Unichain Sepolia). Not investment advice. All return figures are hypothetical.
 
 **Live:** app https://pension-hook.vercel.app · indexer https://pensionhook-production.up.railway.app/totals ·
-hook [`0x0c03…b0C8`](https://sepolia.uniscan.xyz/address/0x0c035aD60794B8788b55c32B92712319Efa0b0C8) ·
-vault [`0x55D8…dF52`](https://sepolia.uniscan.xyz/address/0x55D8090c8485c66b75aD5f77851D231FC06DdF52) ·
-registry [`0x68a4…16c8`](https://sepolia.uniscan.xyz/address/0x68a4c1a2d6a05b6739363DBc2D55DC8dC43916c8) (verified).
+hook [`0x0B91…30c8`](https://sepolia.uniscan.xyz/address/0x0B91C6B69Eeb725c7B8DbE7b464e6462bE7130c8) ·
+vault [`0xe556…b045`](https://sepolia.uniscan.xyz/address/0xe55606d179834ce855936d7E807fFdc99fe3b045) ·
+fund router [`0x385E…97F1`](https://sepolia.uniscan.xyz/address/0x385EDe2d40859b6E3D0746be6521D463d20397F1) ·
+registry [`0xA6f2…d5f7`](https://sepolia.uniscan.xyz/address/0xA6f20c7159Fb38bC0aac10b74ce5C81F158Fd5f7) ·
+fund manager agent [`0x3dd5…106e`](https://sepolia.uniscan.xyz/address/0x3dd5d4d0a537807477E7c3930a7273D1fca2106e)
+(all contracts verified; redeployed on 4 Dec 2026 with the hackathon features).
 
 ## ETHGlobal Agentic Markets (Continuity Track): built before vs during the event
 
@@ -21,12 +24,48 @@ This project existed before the hackathon. Everything up to the git tag
 - Design made before the event for the new features: [hackathon spec](docs/hackathon-spec.md), mockups, and the
   [video script](docs/video-script.md). No code for them existed before the event.
 
-**Built during the event (3–6 Dec 2026):** a fund-manager agent that keeps every retirement-year fund on its glide
-path and invests idle cash, through Uniswap pools with on-chain limits; and, if time allows, agent mandates
-(an agent's swaps save into its owner's pension). See the commits after `pre-hackathon` and the
-[hackathon spec](docs/hackathon-spec.md). This section is updated at submission.
+**Built during the event (3–6 Dec 2026): two agents that trade through Uniswap, inside limits the contracts enforce.**
 
-Built with AI pair-programming (Claude). Design decisions, testing, deployment and review by the author.
+1. **Fund-manager agent** (ours, one for every fund). Each fund drifts from its glide-path target as markets move and
+   years pass, and a saving is sometimes kept as cash when a pool is off-price. The agent checks every fund, and when
+   one is more than 2% off target (or holds idle cash) it sells the most overweight asset for the most underweight one
+   through the Uniswap v4 pools, in parts sized to stay under 0.5% price impact, and writes its reason on-chain.
+   *What the agent's key can do is limited by the vault, not by the agent's code:* only `rebalance()`, only
+   overweight → underweight and never past the target, at most 1% below the oracle price, one trade per fund per
+   cooldown, pausable by the owner. It cannot withdraw or send funds anywhere.
+2. **Agent mandates** (yours, optional). A user allows a trading agent once (max % per swap, their fund only, a daily
+   volume limit, an expiry). Every swap that agent makes, with its own money, can then save into the user's pension:
+   the agent signs the save intent, and the hook checks the mandate on every swap. Revocable at any time. A demo
+   trading bot with a simple DCA strategy shows it working.
+
+Both run every 10 minutes on a schedule (Railway cron), and on demand from the site ("run it now" buttons).
+
+| Built during the event | Where |
+| --- | --- |
+| `rebalance()`: bounds, oracle guard, cooldown, pause, `Rebalanced` event with the reason | [`PensionVault.rebalance` L427](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionVault.sol#L427), [`_checkDrift` L479](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionVault.sol#L479), [`allocation` L397](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionVault.sol#L397) |
+| `FundRouter`: one or two v4 swaps (via USDC) inside one `unlock`, output taken straight to the vault | [`FundRouter.sol` `unlockCallback` L65](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/FundRouter.sol#L65), [`_swapExactIn` L83](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/FundRouter.sol#L83) |
+| Mandates in the hook: agent-signed save intents, limits checked per swap | [`setMandate` L233](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionHook.sol#L233), [`_useMandate` L248](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionHook.sol#L248), [`_validIntent` L363](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionHook.sol#L363), [`_mandateSigner` L393](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/src/PensionHook.sol#L393) |
+| Tests: 31 new (bounds, abuse cases, two-hop and native routes, oracle guard, mandates), invariants with fuzzed rebalances; 104 in total | [`Rebalance.t.sol`](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/test/Rebalance.t.sol), [`Mandates.t.sol`](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/test/Mandates.t.sol), [`Invariants.t.sol`](https://github.com/triantafd/PensionHook/blob/8c9cf51/contracts/test/invariant/Invariants.t.sol) |
+| The fund manager agent (rule-based: reads the vault, waits off-price, sizes by simulated impact) | [`web/api/_agent.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/api/_agent.ts) |
+| Demo trading bot (DCA under mandates), testnet arbitrage stand-in | [`web/api/_demo.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/api/_demo.ts), [`web/scripts/agent.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/scripts/agent.ts) |
+| Indexer: trades with reasons, agent state, mandates | [`indexer/src/index.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/indexer/src/index.ts), [`indexer/src/api/index.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/indexer/src/api/index.ts) |
+| Website: agent card, holds vs target, agent log (The fund); fund status and "Your agents" (My pension) | [`Fund.tsx`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/src/pages/Fund.tsx), [`YourAgents.tsx`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/src/components/YourAgents.tsx) |
+
+**Testnet stand-ins, said plainly:** tokens and price feeds are mocks; there are no arbitrage bots on the testnet, so a
+script moves the pools back to the oracle price before the agents run (on mainnet arbitrage does this); the "trading
+agent" in the mandates demo is our own DCA bot. The agents' keys live only in Vercel and Railway secrets; in
+production they would be a managed signer (KMS, or a smart account with a session key).
+
+### How we used AI
+
+Built with AI pair-programming: Claude (Anthropic), in one long working session.
+
+- **Claude:** drafted most of the code (contracts, tests, indexer, website, agent scripts) from the spec, ran the
+  tests and local deployments, made the design mockups and wrote first drafts of the docs. It also ran Uniswap's
+  `uniswap-ai` v4 security checklist over the new contract code.
+- **The author:** the product idea and every product decision (what to build, what to cut, the agents' limits),
+  reviewing and testing on the live testnet, all deployments and keys, and the final wording of this README and of
+  `FEEDBACK.md`.
 
 ## Where the Uniswap v4 integration is (pre-existing code)
 
@@ -47,6 +86,7 @@ Built with AI pair-programming (Claude). Design decisions, testing, deployment a
 | [`contracts/`](contracts/) | Foundry project: hook, vault, registry, glide path, mocks, tests, deploy scripts |
 | [`indexer/`](indexer/) | Ponder indexer + REST API ([README](indexer/README.md)) |
 | [`web/`](web/) | React + TypeScript + Vite website, demo API and demo script ([README](web/README.md)) |
+| [`docs/hackathon-spec.md`](docs/hackathon-spec.md) | Spec of the hackathon features (fund manager, mandates), written before the event |
 | [`ROADMAP.md`](ROADMAP.md) | Checklist of everything to build, by phase, linked to the requirements |
 | [`docs/PensionHook.en.md`](docs/PensionHook.en.md) | Analysis, user stories, features, requirements, architecture, tech stack, demo script, risks (English) |
 | [`docs/PensionHook.el.md`](docs/PensionHook.el.md) | The same document in Greek |
@@ -59,7 +99,7 @@ Maria, 20, exchanges €2,500 into dollars for a trip. Her 2% contribution (€5
 
 ## Stack
 
-Solidity + Foundry, OpenZeppelin `uniswap-hooks`, Unichain Sepolia · Ponder + Postgres on Railway · React + TypeScript + Vite, wagmi + viem, RainbowKit on Vercel · GitHub Actions CI.
+Solidity + Foundry, OpenZeppelin `uniswap-hooks`, Unichain Sepolia · Ponder + Postgres on Railway · React + TypeScript + Vite, wagmi + viem, RainbowKit on Vercel · agents in TypeScript (viem) on Vercel functions + a Railway cron · GitHub Actions CI.
 
 ## Getting started
 
