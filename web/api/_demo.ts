@@ -21,6 +21,7 @@ import { memberRegistryAbi } from "../src/abis/memberRegistryAbi.js";
 import { mockTokenAbi } from "../src/abis/mockTokenAbi.js";
 import { poolSwapTestAbi } from "../src/abis/poolSwapTestAbi.js";
 import { pensionHookAbi } from "../src/abis/pensionHookAbi.js";
+import { pensionVaultAbi } from "../src/abis/pensionVaultAbi.js";
 import { encodeHookData, randomNonce, saveTypes } from "../src/lib/saveIntent.js";
 import { priceFeedAbi } from "../src/abis/priceFeedAbi.js";
 
@@ -193,6 +194,17 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       const allowance = await pc.readContract({ abi: mockTokenAbi, address: tokenIn, functionName: "allowance", args: [trader.address, d.swapRouter] });
       if (allowance < amount) await sendAsBot({ abi: mockTokenAbi, address: tokenIn, functionName: "approve", args: [d.swapRouter, maxUint256] } as never);
 
+      // Before/after, for the screen: the owner's pension and the bot's own € and $.
+      const snapshot = async () => {
+        const [b, eurBal, usdBal] = await Promise.all([
+          pc.readContract({ abi: pensionVaultAbi, address: d.pensionVault, functionName: "breakdown", args: [owner, Number(vintage)] }).catch(() => null),
+          pc.readContract({ abi: mockTokenAbi, address: d.mEURC, functionName: "balanceOf", args: [trader.address] }),
+          pc.readContract({ abi: mockTokenAbi, address: d.mUSDC, functionName: "balanceOf", args: [trader.address] }),
+        ]);
+        return { pensionUsd: b ? (b as readonly bigint[])[0]! : 0n, botEur: eurBal, botUsd: usdBal };
+      };
+      const before = await snapshot();
+
       // The bot signs what it was asked (up to the hook's 5% maximum); the hook decides against the mandate.
       const bps = Math.max(1, Math.min(opts.bps ?? Math.min(Number(maxBps), 200), 500));
       const intent = { user: owner, contributionBps: bps, vintage: Number(vintage), deadline: now + 600n, nonce: randomNonce() };
@@ -221,7 +233,10 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       const logs = parseEventLogs({ abi: pensionHookAbi, logs: receipt.logs });
       const skipped = logs.find((l) => l.eventName === "SaveSkipped") as { args: { reason: number } } | undefined;
       const saved = logs.some((l) => l.eventName === "Contributed");
+      const after = await snapshot();
       return {
+        before,
+        after,
         bot: trader.address,
         hash: receipt.transactionHash,
         eur,

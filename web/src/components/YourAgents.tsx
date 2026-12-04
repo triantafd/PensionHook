@@ -21,7 +21,10 @@ type BotTrade = {
   vintage: number;
   saved: boolean;
   skipReason: number | null;
+  before?: Snapshot;
+  after?: Snapshot;
 };
+type Snapshot = { pensionUsd: string; botEur: string; botUsd: string };
 type Plan = { direction: "eur_to_usd" | "usd_to_eur"; amount: number; saveBps: number; reason: string };
 
 /**
@@ -301,6 +304,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
               tx ↗
             </a>
           </span>
+          <BeforeAfter t={trade} money={money} />
         </div>
       )}
       {trade && !trade.saved && (
@@ -317,6 +321,7 @@ export function YourAgents({ owner, vintage, onSaved }: { owner: Address; vintag
             </a>
           </span>
           <span className="text-muted">Nothing reached your pension from this one. Your limits held, even against your own agent.</span>
+          <BeforeAfter t={trade} money={money} />
         </div>
       )}
       {error && <span className="text-sm text-bad">{error}</span>}
@@ -427,6 +432,29 @@ export function AgentSavedSince({ owner }: { owner: Address }) {
         While you were away, your agent saved about <b className="text-pink">{money(news.approxUsd)}</b> for you ({news.saves}{" "}
         {news.saves === 1 ? "saving" : "savings"}).
       </span>
+    </div>
+  );
+}
+
+const tok = (raw: string) => (Number(BigInt(raw) / 10_000n) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/** Before → after: your pension, the bot's own € and $, and your wallet (unchanged: the bot paid). */
+function BeforeAfter({ t, money }: { t: BotTrade; money: ReturnType<typeof useMoney> }) {
+  if (!t.before || !t.after) return null;
+  const diff = BigInt(t.after.pensionUsd) - BigInt(t.before.pensionUsd);
+  return (
+    <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-white/10 pt-2.5 text-[13px]">
+      <span className="text-dim">Your pension (Fund {t.vintage})</span>
+      <span className="text-right font-mono text-bright">
+        {money(t.before.pensionUsd)} → {money(t.after.pensionUsd)}{" "}
+        <span className={diff > 0n ? "text-pink" : "text-dim"}>{diff > 0n ? money(diff, { sign: true }) : "unchanged"}</span>
+      </span>
+      <span className="text-dim">The bot's wallet</span>
+      <span className="text-right font-mono text-muted">
+        €{tok(t.before.botEur)} → €{tok(t.after.botEur)} · ${tok(t.before.botUsd)} → ${tok(t.after.botUsd)}
+      </span>
+      <span className="text-dim">Your wallet</span>
+      <span className="text-right text-muted">unchanged: the bot paid</span>
     </div>
   );
 }
