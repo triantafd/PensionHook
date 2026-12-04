@@ -24,7 +24,7 @@ This project existed before the hackathon. Everything up to the git tag
 - Design made before the event for the new features: [hackathon spec](docs/hackathon-spec.md), mockups, and the
   [video script](docs/video-script.md). No code for them existed before the event.
 
-**Built during the event (3–6 Dec 2026): two agents that trade through Uniswap, inside limits the contracts enforce.**
+**Built during the event (3–6 Dec 2026): agents that trade through Uniswap, inside limits the contracts enforce.**
 
 1. **Fund-manager agent** (ours, one for every fund). Each fund drifts from its glide-path target as markets move and
    years pass, and a saving is sometimes kept as cash when a pool is off-price. The agent checks every fund, and when
@@ -38,7 +38,18 @@ This project existed before the hackathon. Everything up to the git tag
    the agent signs the save intent, and the hook checks the mandate on every swap. Revocable at any time. A demo
    trading bot with a simple DCA strategy shows it working.
 
-Both run every 10 minutes on a schedule (Railway cron), and on demand from the site ("run it now" buttons).
+3. **Tell your agent (an LLM under the mandate).** On My pension you can type one sentence ("change €800 to dollars
+   for my trip"). A language model (OpenAI gpt-4o-mini) turns it into one trade plan; you press Run and the demo bot
+   executes it under your mandate. Ask for more than your mandate allows ("save 5%") and the swap happens but the
+   contract refuses the saving. The model has no keys and signs nothing: it returns a structured plan, the server
+   clamps it, and the hook enforces your limits.
+
+The fund manager and the demo bot run every 10 minutes on a schedule (Railway cron), and on demand from the site
+("run it now", "let the bot trade").
+
+**How it all fits together:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (diagrams, plain words, code links).
+**Security:** [docs/security-review.md](docs/security-review.md) (Uniswap's v4 checklist against our code, and our
+findings; not an audit). **Feedback for Uniswap:** [FEEDBACK.md](FEEDBACK.md).
 
 | Built during the event | Where |
 | --- | --- |
@@ -49,6 +60,7 @@ Both run every 10 minutes on a schedule (Railway cron), and on demand from the s
 | The fund manager agent (rule-based: reads the vault, waits off-price, sizes by simulated impact) | [`web/api/_agent.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/api/_agent.ts) |
 | Demo trading bot (DCA under mandates), testnet arbitrage stand-in | [`web/api/_demo.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/api/_demo.ts), [`web/scripts/agent.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/scripts/agent.ts) |
 | Indexer: trades with reasons, agent state, mandates | [`indexer/src/index.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/indexer/src/index.ts), [`indexer/src/api/index.ts`](https://github.com/triantafd/PensionHook/blob/8c9cf51/indexer/src/api/index.ts) |
+| "Tell your agent": sentence → one structured trade plan (no keys, no signing), mandate required, daily caps | [`web/api/_ai.ts`](https://github.com/triantafd/PensionHook/blob/9f051e1/web/api/_ai.ts), [`web/api/agent-ask.ts`](https://github.com/triantafd/PensionHook/blob/9f051e1/web/api/agent-ask.ts) |
 | Website: agent card, holds vs target, agent log (The fund); fund status and "Your agents" (My pension) | [`Fund.tsx`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/src/pages/Fund.tsx), [`YourAgents.tsx`](https://github.com/triantafd/PensionHook/blob/8c9cf51/web/src/components/YourAgents.tsx) |
 
 **Testnet stand-ins, said plainly:** tokens and price feeds are mocks; there are no arbitrage bots on the testnet, so a
@@ -63,6 +75,8 @@ Built with AI pair-programming: Claude (Anthropic), in one long working session.
 - **Claude:** drafted most of the code (contracts, tests, indexer, website, agent scripts) from the spec, ran the
   tests and local deployments, made the design mockups and wrote first drafts of the docs. It also ran Uniswap's
   `uniswap-ai` v4 security checklist over the new contract code.
+- **In the product:** "Tell your agent" uses OpenAI gpt-4o-mini at run time to turn a sentence into a trade plan.
+  That is separate from the AI used to build the project.
 - **The author:** the product idea and every product decision (what to build, what to cut, the agents' limits),
   reviewing and testing on the live testnet, all deployments and keys, and the final wording of this README and of
   `FEEDBACK.md`.
@@ -86,6 +100,9 @@ Built with AI pair-programming: Claude (Anthropic), in one long working session.
 | [`contracts/`](contracts/) | Foundry project: hook, vault, registry, glide path, mocks, tests, deploy scripts |
 | [`indexer/`](indexer/) | Ponder indexer + REST API ([README](indexer/README.md)) |
 | [`web/`](web/) | React + TypeScript + Vite website, demo API and demo script ([README](web/README.md)) |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the hook, vault, agents, mandates and the LLM work, with diagrams and code links |
+| [`docs/security-review.md`](docs/security-review.md) | Uniswap's v4 security checklist against our code, and findings |
+| [`FEEDBACK.md`](FEEDBACK.md) | Feedback for Uniswap from building this |
 | [`docs/hackathon-spec.md`](docs/hackathon-spec.md) | Spec of the hackathon features (fund manager, mandates), written before the event |
 | [`ROADMAP.md`](ROADMAP.md) | Checklist of everything to build, by phase, linked to the requirements |
 | [`docs/PensionHook.en.md`](docs/PensionHook.en.md) | Analysis, user stories, features, requirements, architecture, tech stack, demo script, risks (English) |
