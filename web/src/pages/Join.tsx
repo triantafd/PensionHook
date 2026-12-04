@@ -1,3 +1,4 @@
+import { TestFunds } from "../components/TestFunds";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -68,6 +69,8 @@ export function Join() {
         <p className="m-0 text-muted">Three steps, about a minute.</p>
         <Stepper current={currentStep} verified={verified} />
       </header>
+
+      <TestFunds className="max-w-[560px]" />
 
       {currentStep === 1 && (
         <section className="card flex max-w-[560px] flex-col items-start gap-4 p-6">

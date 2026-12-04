@@ -1,3 +1,4 @@
+import { TestFunds } from "../components/TestFunds";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -336,6 +337,7 @@ export function Swap() {
   // -------------------------------------------------------------- view
   return (
     <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-8 px-3 pb-20 pt-6 sm:px-5 sm:pt-10 md:px-8 md:pt-12 lg:grid-cols-2">
+      <TestFunds className="lg:col-span-2" />
       <section aria-label="Swap" className="card flex min-w-0 flex-col gap-3 rounded-[24px] p-3 sm:rounded-[28px] sm:p-5 md:p-6">
         <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-[14px] bg-white/5 p-1">
           {pairs.map((p) => (
