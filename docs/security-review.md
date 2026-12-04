@@ -12,17 +12,31 @@ clock jumps and rebalances.
 
 ## Summary
 
-| # | Finding | Severity (mainnet view) | Today (testnet) | Status |
-| --- | --- | --- | --- | --- |
-| F1 | The owner can re-point an asset's price feed (`listAsset` on a listed asset) and so control how funds are valued | High (trust in the owner) | Accepted: owner = deployer, feeds are mocks | Open: make feeds immutable or timelocked |
-| F2 | No staleness / round / sequencer checks on price feeds | Medium | Mocks never go stale | Open |
-| F3 | Public demo endpoints change shared state (time jumps, mock KYC for any address) with the owner's key | Medium (demo only) | Accepted for the demo | Remove on mainnet |
-| F4 | A signed Save intent isn't bound to the swapper, pool or amount: someone who sees it first can use it | Low | Accepted | Open: bind `swapper`/pool/max amount |
-| F5 | When every member of a fund has left, its leftovers go to the next depositor | Low | Known | Open (after-hackathon list) |
-| F6 | Mandate daily limits count "days" on the demo clock: a time jump resets them | Low | By design for the demo | On mainnet the clock is block time |
-| F7 | Agents must sign with a plain key (ECDSA); smart-account agents (ERC-1271) can't hold a mandate | Info | | Feature gap |
-| F8 | A saving swap costs ~0.78M gas (plain swap ~0.17M); a rebalance ~0.40M | Info | Site sets a 1.5M gas limit | By design (buys in the same tx) |
-| F9 | Demo bot endpoint has a per-IP rate limit but no daily cap; the AI's daily cap is per server instance | Info | Bot wallet pays testnet gas | Open (cheap to add) |
+| # | Finding | Severity (mainnet view) | Today (testnet) | Status | Where it came from |
+| --- | --- | --- | --- | --- | --- |
+| F1 | The owner can re-point an asset's price feed (`listAsset` on a listed asset) and so control how funds are valued | High (trust in the owner) | Accepted: owner = deployer, feeds are mocks | Open: make feeds immutable or timelocked | Manual review |
+| F2 | No staleness / round / sequencer checks on price feeds | Medium | Mocks never go stale | Open | Manual review (we knew the mocks become Chainlink; the freshness check was missing) |
+| F3 | Public demo endpoints change shared state (time jumps, mock KYC for any address) with the owner's key | Medium (demo only) | Accepted for the demo | Remove on mainnet | Known before (by design) |
+| F4 | A signed Save intent isn't bound to the swapper, pool or amount: someone who sees it first can use it | Low | Accepted | Open: bind `swapper`/pool/max amount | Manual review |
+| F5 | When every member of a fund has left, its leftovers go to the next depositor | Low | Known | Open (after-hackathon list) | Known before (roadmap, 2 Dec) |
+| F6 | Mandate daily limits count "days" on the demo clock: a time jump resets them | Low | By design for the demo | On mainnet the clock is block time | Manual review |
+| F7 | Agents must sign with a plain key (ECDSA); smart-account agents (ERC-1271) can't hold a mandate | Info | | Feature gap | Manual review |
+| F8 | A saving swap costs ~0.78M gas (plain swap ~0.17M); a rebalance ~0.40M | Info | Site sets a 1.5M gas limit | By design (buys in the same tx) | Uniswap checklist (gas budgets made us measure it) |
+| F9 | Demo bot endpoint has a per-IP rate limit but no daily cap; the AI's daily cap is per server instance | Info | Bot wallet pays testnet gas | Open (cheap to add) | Manual review |
+
+### Where the findings came from
+
+- **Known before the review** (designed in, or already written down): the bounded, signed take that answers the
+  "NoOp" risk; user identity from the signature instead of `sender`; the oracle guard with "kept as cash"; the
+  invariant and fuzz tests; F3 and F5.
+- **Surfaced by Uniswap's checklist:** the fee-on-transfer question (now a listing rule, item 6), measuring our gas
+  against its budgets (F8), and writing down why `beforeSwapReturnDelta` is safe. Run on the hackathon code on
+  Thursday night, it found nothing new.
+- **Found by reading the code by hand:** F1, F2, F4, F6, F7, F9. These are areas the checklist doesn't cover
+  (admin powers over oracles, oracle freshness, signed intents in `hookData`, off-chain limits).
+
+In short: the checklist is a good minimal baseline and confirmed what we had done; the serious findings came from
+the manual pass, in areas a hook-specific checklist could add.
 
 ## Uniswap's checklist, item by item
 
