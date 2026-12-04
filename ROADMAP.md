@@ -152,6 +152,7 @@ From the [security review](docs/security-review.md) and the build:
 - [ ] Agents' keys in a managed signer (KMS, or a smart account with a session key); demo admin separate from the deployer
 - [ ] AI and bot daily caps in a shared store instead of per server instance
 - [ ] Mobile under ~335 px: remaining overflow fixes
+- [ ] Agents paying other agents (x402-style), with spending limits inside the same mandate
 - [ ] Empty fund edge case: when every member of a fund has left, its leftovers (penalties, unvested cashback) go to the next depositor. Fix with a small locked share per fund (classic vault "dead shares") or by moving leftovers to the neighbouring funds
 - [ ] Penalty that shrinks with age
 - [ ] LP page: earnings from members vs bots
