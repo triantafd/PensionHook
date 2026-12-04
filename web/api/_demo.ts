@@ -215,6 +215,44 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       return { bot: trader.address, hash, eur, bps, vintage: Number(vintage) };
     },
 
+    /**
+     * The demo bot's own strategy (DCA): for every owner who allowed it, swap `eur` mEURC → mUSDC once per run,
+     * saving for that owner. Skips an owner whose mandate has no room left today (the hook would skip the saving).
+     */
+    async botDca(owners: Address[], eur = 250) {
+      const [now, [, eurUsd]] = await Promise.all([
+        pc.readContract({ abi: demoClockAbi, address: d.demoClock, functionName: "time" }),
+        pc.readContract({ abi: priceFeedAbi, address: d.feedEURC, functionName: "latestRoundData" }),
+      ]);
+      const today = now / 86_400n;
+      const valueUsd = BigInt(Math.round(eur * 100)) * eurUsd * 10n ** 8n; // USD, 18 decimals
+      const out: { owner: Address; action: "traded" | "skipped"; note: string; hash?: Hex }[] = [];
+      for (const owner of owners) {
+        const [, vintage, expiry, daily, day, used] = await pc.readContract({
+          abi: pensionHookAbi,
+          address: d.pensionHook,
+          functionName: "mandates",
+          args: [owner, trader.address],
+        });
+        if (expiry === 0n || Number(expiry) < Date.now() / 1000) {
+          out.push({ owner, action: "skipped", note: "mandate expired or revoked" });
+          continue;
+        }
+        const usedToday = BigInt(day) === today ? used : 0n;
+        if (usedToday + valueUsd > daily) {
+          out.push({ owner, action: "skipped", note: "daily limit reached" });
+          continue;
+        }
+        try {
+          const r = await this.botTrade(owner, eur);
+          out.push({ owner, action: "traded", note: `€${eur} → $, saved ${r.bps / 100}% into Fund ${vintage}`, hash: r.hash as Hex });
+        } catch (e) {
+          out.push({ owner, action: "skipped", note: ((e as { shortMessage?: string }).shortMessage ?? String(e)).slice(0, 120) });
+        }
+      }
+      return out;
+    },
+
     /** Keeps the hooked pools at the feed price, so the hook's conversion stays inside its 1% guard. */
     async realignHooked() {
       return [await realign(d.poolEURC_USDC), await realign(d.poolETH_USDC)];
