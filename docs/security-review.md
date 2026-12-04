@@ -22,7 +22,7 @@ clock jumps and rebalances.
 | F6 | Mandate daily limits count "days" on the demo clock: a time jump resets them | Low | By design for the demo | On mainnet the clock is block time | Manual review |
 | F7 | Agents must sign with a plain key (ECDSA); smart-account agents (ERC-1271) can't hold a mandate | Info | | Feature gap | Manual review |
 | F8 | A saving swap costs ~0.78M gas (plain swap ~0.17M); a rebalance ~0.40M | Info | Site sets a 1.5M gas limit | By design (buys in the same tx) | Uniswap checklist (gas budgets made us measure it) |
-| F9 | Demo bot endpoint has a per-IP rate limit but no daily cap; the AI's daily cap is per server instance | Info | Bot wallet pays testnet gas | Open (cheap to add) | Manual review |
+| F9 | Demo bot endpoint had a per-IP rate limit but no daily cap; the daily caps are per server instance | Info | Bot wallet pays testnet gas | Fixed: 50 bot trades a day from the site (per instance) | Manual review |
 
 ### Where the findings came from
 
@@ -109,8 +109,8 @@ pool about 0.17M, a rebalance about 0.40M. That is far above the checklist's bud
 converts and buys two ETFs inside the swap. It's the product's design (one transaction, no extra step); without
 `hookData` the hook costs almost nothing.
 
-**F9 · Off-chain limits (Info).** The demo bot endpoint allows one request per 10 s per IP but has no daily cap, so a
-wallet with a mandate could make the bot spend its testnet gas. The AI endpoint's 20-a-day cap is kept in server
+**F9 · Off-chain limits (Info, fixed).** The demo bot endpoint allowed one request per 10 s per IP but had no daily
+cap, so a wallet with a mandate could make the bot spend its testnet gas; it now stops at 50 trades a day. The AI endpoint's 20-a-day cap is kept in server
 memory (no database), so it is per instance; the hard cap is the OpenAI budget. The AI itself has no keys and signs
 nothing: it returns a plan, the server clamps amount and %, the bot signs, the hook enforces the mandate.
 
