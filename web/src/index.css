@@ -46,3 +46,45 @@
 @utility pill {
   border-radius: 9999px;
 }
+
+/* Piggy bank: a saving landed (plays once; nothing moves with reduced motion) */
+@keyframes piggy-coin {
+  0% { transform: translate(-70px, -80px) scale(1); opacity: 0; }
+  10% { opacity: 1; }
+  60% { transform: translate(0, -46px) scale(.8); opacity: 1; }
+  75% { transform: translate(0, -18px) scale(.55); opacity: 0; }
+  100% { transform: translate(0, -18px) scale(.55); opacity: 0; }
+}
+@keyframes piggy-bounce {
+  0%, 62% { transform: scale(1, 1); }
+  70% { transform: scale(1.08, .9); }
+  80% { transform: scale(.96, 1.05); }
+  90%, 100% { transform: scale(1, 1); }
+}
+@keyframes piggy-spark {
+  0%, 64% { opacity: 0; transform: scale(.4); }
+  74% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+@keyframes piggy-slide {
+  0% { transform: translateX(0); opacity: 0; }
+  12% { opacity: 1; }
+  65% { transform: translateX(86px); opacity: 1; }
+  78%, 100% { transform: translateX(86px); opacity: 0; }
+}
+@keyframes piggy-nod {
+  0%, 62% { transform: rotate(0); }
+  70% { transform: rotate(-8deg); }
+  80% { transform: rotate(5deg); }
+  90%, 100% { transform: rotate(0); }
+}
+.piggy-coin { animation: piggy-coin 1.4s cubic-bezier(.3, .7, .4, 1) both; transform-box: fill-box; }
+.piggy-bounce { transform-origin: 50% 90%; transform-box: fill-box; animation: piggy-bounce 1.4s both; }
+.piggy-spark { transform-origin: center; transform-box: fill-box; animation: piggy-spark 1.4s both; }
+.piggy-slide { animation: piggy-slide 1.4s ease-in-out both; }
+.piggy-nod { transform-origin: 50% 90%; transform-box: fill-box; animation: piggy-nod 1.4s both; }
+@media (prefers-reduced-motion: reduce) {
+  .piggy-coin, .piggy-slide { animation: none; opacity: 0; }
+  .piggy-bounce, .piggy-spark, .piggy-nod { animation: none; }
+  .piggy-spark { opacity: 0; }
+}

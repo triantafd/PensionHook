@@ -1,6 +1,7 @@
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { PiggyDrop } from "../components/Piggy";
 import { Link } from "react-router-dom";
 import {
   formatUnits,
@@ -602,8 +603,13 @@ export function Swap() {
               <span className="text-sm font-semibold text-good">Swap done</span>
               {result.saved ? (
                 <>
-                  <span className="font-mono text-[40px] leading-none text-pink">{money(result.intoFundUsd, { sign: true })}</span>
-                  <span className="text-sm text-bright">into Fund {fund.vintage}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className="font-mono text-[40px] leading-none text-pink">{money(result.intoFundUsd, { sign: true })}</span>
+                      <span className="text-sm text-bright">into Fund {fund.vintage}</span>
+                    </div>
+                    <PiggyDrop size={112} />
+                  </div>
                   <Tick label={`${money(result.contributionUsd)} saved`} state="done" />
                   {result.cashbackUsd > 0n && <Tick label={`${money(result.cashbackUsd)} cashback from LPs`} state="done" />}
                   {result.keptInCash ? (
