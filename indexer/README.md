@@ -80,17 +80,27 @@ npx ponder start --schema swaptoretire
 
 ## Deploy on Railway
 
-The repo has `railway.json` (root) and `indexer/Dockerfile`, so Railway needs no build or start command.
+Railway's config-as-code is deprecated, so the repo has no `railway.json`: each service is set up in the dashboard.
+The project has two services from this repo, plus Postgres.
+
+**Indexer** (this folder):
 
 1. New project → **Deploy from GitHub repo** (this repo), then **Add → Database → PostgreSQL**.
-2. Service settings: root directory **empty** (the repo root), no custom build/start command (the `railway.json` sets
-   the Dockerfile, the healthcheck `/ready` and restarts).
+2. Settings: Root Directory **empty** (the repo root, because the indexer reads `contracts/deployments/`);
+   Dockerfile Path `indexer/Dockerfile`; no custom start command (the Dockerfile runs
+   `ponder start --schema $RAILWAY_DEPLOYMENT_ID`); optional healthcheck path `/ready`, timeout 900.
 3. Variables (`RAILWAY_DEPLOYMENT_ID` and `PORT` are set by Railway itself):
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (Add Reference)
    - `PONDER_CHAIN_ID` = `1301`
-   - `PONDER_RPC_URL_1301` = an Infura / Alchemy Unichain Sepolia URL (the public one is rate limited)
-   - `PONDER_START_BLOCK` = `69201955` (block of the deployment on Unichain Sepolia)
+   - `PONDER_RPC_URL_1301` = an Infura / Alchemy Unichain Sepolia URL (comma-separated URLs are allowed; the public
+     endpoint is added as a backup automatically; polling every 3 s keeps free plans under their rate limits)
+   - `PONDER_START_BLOCK` = `69524300` (just before the 4 Dec 2026 deployment)
 4. Networking → **Generate Domain**; the website reads it as its indexer URL.
+
+**Agents** (cron, see `web/scripts/agent.ts`): Root Directory `/web`, Dockerfile Path `/web/Dockerfile`, Cron
+Schedule `*/10 * * * *`, restart policy Never. Variables: `FUND_MANAGER_PRIVATE_KEY`, `DEMO_ADMIN_PRIVATE_KEY`,
+`DEMO_TRADER_PRIVATE_KEY`, `DEMO_RPC_URL`. Each run realigns the pools (testnet stand-in for arbitrage), runs the fund
+manager, then the demo bot's DCA, and exits.
 
 `/ready` answers 200 once the backfill from the start block is done, so the first deploy shows "healthy" after a few
 minutes. A new schema per deployment means each deploy re-indexes and the old one keeps serving until the new one is
