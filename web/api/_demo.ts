@@ -235,7 +235,18 @@ export function makeDemo(d: Deployment, chain: Chain, rpcUrl: string, privateKey
       const logs = parseEventLogs({ abi: pensionHookAbi, logs: receipt.logs });
       const skipped = logs.find((l) => l.eventName === "SaveSkipped") as { args: { reason: number } } | undefined;
       const saved = logs.some((l) => l.eventName === "Contributed");
-      const [before, after] = await Promise.all([snapshot(receipt.blockNumber - 1n), snapshot(receipt.blockNumber)]);
+      // A lagging RPC node answers "header not found" for a block it hasn't seen yet: retry, and never fail the trade over it.
+      const settle = async (blockNumber: bigint) => {
+        for (let i = 0; i < 8; i++) {
+          try {
+            return await snapshot(blockNumber);
+          } catch {
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
+        return null;
+      };
+      const [before, after] = await Promise.all([settle(receipt.blockNumber - 1n), settle(receipt.blockNumber)]);
       return {
         before,
         after,
