@@ -134,7 +134,8 @@ Thu 19:00 → Sun 19:00:
 - [x] Fri: demo trading bot with its own strategy (DCA €250 per run for each owner who allowed it, stops at the daily limit), tested on Anvil; Railway cron service for both agents (Root Directory `/web`, `web/Dockerfile`, every 10 min)
 - [x] Fri: "Tell your agent" (design row 8): an LLM (OpenAI gpt-4o-mini) turns one sentence into one trade plan; the demo bot runs it under the mandate; the hook refuses a saving above the mandate on-chain (guardrails moment). 20 AI requests a day, 1 per 10 s per IP, mandate required
 - [ ] Fri → Sat: agent service, fund-manager UI, "Your agents" UI (if mandates are in), indexer events, `demo.ts all`
-- [ ] Sat night: README points to the contracts and lines; `FEEDBACK.md` (own words) + Uniswap feedback form with its link
+- [x] README points to the contracts and lines; `FEEDBACK.md` (points chosen by the author)
+- [ ] Uniswap feedback form with the link to `FEEDBACK.md`
 - [ ] Sun morning: record the video (`demo.ts reset` between takes); ETHGlobal project page; select the Uniswap prize
 - [ ] **Submit by Sun ~15:00** (4 h buffer)
 
